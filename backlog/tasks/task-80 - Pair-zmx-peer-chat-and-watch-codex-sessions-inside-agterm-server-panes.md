@@ -4,7 +4,7 @@ title: Pair zmx-peer-chat and watch-codex sessions inside agterm-server panes
 status: Done
 assignee: []
 created_date: '2026-12-09T18:01:04Z'
-updated_date: '2026-12-10T15:13:48Z'
+updated_date: '2026-12-10T15:13:50Z'
 labels: []
 dependencies: []
 priority: medium
@@ -90,4 +90,6 @@ Design (the repo's call, per the task): the second folder is configured by env â
 Commit: `6cba5f9` - task-80: pair zmx-peer-chat and watch-codex sessions inside agterm-server panes
 
 Review: APPROVED 6cba5f9 (task-reviewer, 0 blocking, 2 minor; its suite run 462 passed, ruff clean). Both minors fixed in the follow-up commit: ZPC_ZMX_EXTRA is stripped like AGENT_CHAT_ZMX_EXTRA, and zmx error messages name the binary that failed (zmx ls failed (<exe>): ...); the one test asserting the old message shape was updated. Suite re-run after the fixes: 462 passed, ruff clean, formatted.
+
+Commit: `13f32f7` - task-80: review fixes: strip the extra env and name the failing zmx binary
 <!-- SECTION:NOTES:END -->
