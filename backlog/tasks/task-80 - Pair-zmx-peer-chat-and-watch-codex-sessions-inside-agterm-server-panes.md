@@ -1,10 +1,10 @@
 ---
 id: TASK-80
 title: Pair zmx-peer-chat and watch-codex sessions inside agterm-server panes
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-09T18:01:04Z'
-updated_date: '2026-12-10T12:35:18Z'
+updated_date: '2026-12-10T15:13:48Z'
 labels: []
 dependencies: []
 priority: medium
@@ -86,4 +86,8 @@ If anything is unclear or any check fails: STOP and ask the user. Do NOT start w
 Plan: interactive run (user OK). AC #5 rescoped to both plugins' suites, like TASK-79. 1) Read zmx.py/register.py/router.py/cli.py and agent-chat watch.py. 2) Design: adopt mode via ZMX_SESSION for both roles (codex binds the thread from the daemon, not cmd=); second-folder config via env (ZPC_ZMX_* / AGENT_CHAT_ZMX) — exact names after reading the code; lookups fall back to the default folder, old sessions keep working. 3) Tests with a fake zmx binary and two fake folders; version bumps minor in both plugins; READMEs + all four SKILL docs. 4) ruff + both suites; task-reviewer; Done; merge.
 
 Design (the repo's call, per the task): the second folder is configured by env — ZPC_ZMX_EXTRA for zmx-peer-chat, AGENT_CHAT_ZMX_EXTRA for watch-codex — naming the second folder's own zmx binary (one path, no args); each folder is talked to with its own binary, lookups merge with the default folder winning a name collision, and each session's screen/labels go through the binary that listed it. Adopt: register --adopt (role, --session or ZMX_SESSION) labels the pane's existing session under the same per-directory lock; for Codex, bind ignores cmd= (it is the server's) and binds from the times alone, the fresh thread being a started candidate; register.log marks (adopted). Ground truth probed read-only on the box: the bundled zmx at /usr/local/lib/agterm-server/0.45.0/zmx is 1.0.1 and has both history and screen (subcommand probe), so the footer check keeps zmx history for both binaries; agtermctl zmx list --json names the same binary and socket directory. Versions: zmx-peer-chat 0.1.10 -> 0.2.0, agent-chat 0.5.4 -> 0.6.0 (minor, new feature); design doc version cell and register contract updated for parity. AC walk: #1 claude adopt (test_adopt_labels_a_running_claude_session) and codex adopt (test_adopt_binds_the_fresh_thread_without_reading_the_command, cmd=agterm-server...); #2 the same codex test binds with cmd never read; #3 merge+src+collision (test_sessions_merge_the_second_folder_and_the_default_wins, zmx fake exes), routed set/history (test_set_labels_and_history_route_to_the_session_folder), cross-folder send to codex (test_send_checks_a_second_folder_peers_screen) and from codex (test_send_from_a_second_folder_session_reaches_the_peer); #4 watch-codex extra folder e2e (test_mail_is_queued_to_a_session_in_the_extra_folder) plus merge/collision/broken-binary unit tests; #5 uv run pytest plugins/zmx-peer-chat plugins/agent-chat = 462 passed; #6 both READMEs and all four SKILL docs describe adopt and the second folder, both manifests 0.2.0/0.6.0, agent-chat manifest pin updated; #7 uv run ruff check . clean. One bug found and fixed during the e2e: zmx_history unpacked src as characters ([*src]); now [src].
+
+Commit: `6cba5f9` - task-80: pair zmx-peer-chat and watch-codex sessions inside agterm-server panes
+
+Review: APPROVED 6cba5f9 (task-reviewer, 0 blocking, 2 minor; its suite run 462 passed, ruff clean). Both minors fixed in the follow-up commit: ZPC_ZMX_EXTRA is stripped like AGENT_CHAT_ZMX_EXTRA, and zmx error messages name the binary that failed (zmx ls failed (<exe>): ...); the one test asserting the old message shape was updated. Suite re-run after the fixes: 462 passed, ruff clean, formatted.
 <!-- SECTION:NOTES:END -->

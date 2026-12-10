@@ -654,7 +654,10 @@ def test_mail_is_not_queued_when_zmx_history_fails(
     run.stop()
     assert fakes.calls() == []
     [line] = [x for x in run.lines if x.startswith("not queued")]
-    assert "zmx history w-codex failed: session not found: w-codex" in line
+    assert (
+        "zmx history w-codex failed (" in line
+        and "): session not found: w-codex" in line
+    )
 
 
 def test_the_thread_mode_does_not_read_the_screen(

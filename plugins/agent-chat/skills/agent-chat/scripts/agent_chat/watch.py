@@ -108,10 +108,10 @@ def _zmx_run(args: list[str], what: str) -> str:
     try:
         done = subprocess.run(args, capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise AgentChatError(f"{what} failed: {exc}") from exc
+        raise AgentChatError(f"{what} failed ({args[0]}): {exc}") from exc
     if done.returncode != 0:
         why = done.stderr.strip() or f"exit {done.returncode}"
-        raise AgentChatError(f"{what} failed: {why}")
+        raise AgentChatError(f"{what} failed ({args[0]}): {why}")
     return done.stdout
 
 

@@ -82,7 +82,7 @@ class Zmx:
 
     def __init__(self, exe: str | None = None, extra: str | None = None) -> None:
         self.exe = exe or os.environ.get("ZPC_ZMX", "zmx")
-        self.extra = extra or os.environ.get(EXTRA_ENV, "")
+        self.extra = (extra or os.environ.get(EXTRA_ENV, "")).strip()
 
     def _run(self, exe: str, *args: str) -> str:
         try:
@@ -90,10 +90,10 @@ class Zmx:
                 [exe, *args], capture_output=True, text=True, timeout=10
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
-            raise ZpcError(f"zmx {args[0]} failed: {exc}") from exc
+            raise ZpcError(f"zmx {args[0]} failed ({exe}): {exc}") from exc
         if done.returncode != 0:
             why = done.stderr.strip() or f"exit {done.returncode}"
-            raise ZpcError(f"zmx {args[0]} failed: {why}")
+            raise ZpcError(f"zmx {args[0]} failed ({exe}): {why}")
         return done.stdout
 
     def sessions(self) -> dict[str, Session]:
