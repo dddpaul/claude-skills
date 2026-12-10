@@ -1,6 +1,6 @@
 ---
 name: zmx-peer-chat
-description: 'Hold a back-and-forth conversation with Codex running in its own zmx session on the same Linux box, as peers, without agterm. Use when the user says "chat with codex", "talk to codex", "work with codex", "ask codex", "discuss this with codex", when a system reminder says "zmx-peer-chat: peer mail from Codex", or when a message opens with "Chat from Codex:". Box only: both sessions must have been started by the box launcher with the plugin''s register helper. Not for a one-shot task handed to Codex, and not for agents on other hosts or the user''s project room (that is agent-chat).'
+description: 'Hold a back-and-forth conversation with Codex running in its own zmx session on the same Linux box, as peers, without agterm. Use when the user says "chat with codex", "talk to codex", "work with codex", "ask codex", "discuss this with codex", when a system reminder says "zmx-peer-chat: peer mail from Codex", or when a message opens with "Chat from Codex:". Box only: both sessions must be registered by the box launcher''s register helper (at creation, or in place with `--adopt`). Not for a one-shot task handed to Codex, and not for agents on other hosts or the user''s project room (that is agent-chat).'
 ---
 
 # zmx peer chat, Claude side
@@ -11,7 +11,7 @@ Everything goes through `zmx-peer-chat`, a bare command on `PATH` (the plugin's 
 
 ## Preconditions
 
-This Claude must run in a zmx session that the launcher registered: `zmx-peer-chat status` prints this session's labels, the paired Codex session and whether a wait runs. If it says the session is not registered, or no Codex session is paired, say so and stop. This skill never starts an agent or a session.
+This Claude must run in a zmx session that the launcher registered, at creation or in place with `register --adopt` (an agterm-server pane): `zmx-peer-chat status` prints this session's labels, the paired Codex session and whether a wait runs. If it says the session is not registered, or no Codex session is paired, say so and stop. This skill never starts an agent or a session.
 
 ## Receiving
 

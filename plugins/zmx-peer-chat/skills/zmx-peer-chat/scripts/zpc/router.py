@@ -169,7 +169,7 @@ def send(
     if not is_uuid(thread):
         raise ZpcError(f"{peer.name} has no bound Codex thread; nothing was sent")
     name = thread_name(peer.labels[LABEL_INC])
-    if not tui_shows(zmx.history(peer.name), name):
+    if not tui_shows(zmx.history(peer.name, peer.src), name):
         raise ZpcError(
             f"the Codex TUI in {peer.name} does not show thread {name} (moved by "
             "/new or /resume, or a dialog covers the footer); nothing was queued"

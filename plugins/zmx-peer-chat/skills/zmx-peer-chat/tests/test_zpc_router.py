@@ -188,3 +188,26 @@ def test_parse_ls_reads_labels() -> None:
     assert got["w-shell"].labels == {}
     with pytest.raises(ZpcError):
         parse_ls("garbage\n")
+
+
+def test_send_checks_a_second_folder_peers_screen(tmp_path: Path) -> None:
+    # The peer lives in agterm-server's folder; its screen is read through
+    # that folder's binary, the one that listed it.
+    zmx = _pair(thread=THREAD_A)
+    zmx.live["w-codex"].src = "/opt/agterm/zmx"
+    q = Queue()
+    out = send("codex", "hello\n", "w-claude", zmx, tmp_path, q)
+    assert out == "queued" and q.calls == [(THREAD_A, "Chat from Claude: hello")]
+    assert zmx.history_calls == [("w-codex", "/opt/agterm/zmx")]
+
+
+def test_send_from_a_second_folder_session_reaches_the_peer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The sender sits in agterm-server's folder; the peer is the default
+    # folder's Claude, and the mailbox deliver is the same.
+    zmx = _pair()
+    zmx.live["w-codex"].src = "/opt/agterm/zmx"
+    monkeypatch.setenv("ZMX_SESSION", "w-codex")
+    out = send("claude", "hello\n", None, zmx, tmp_path, Queue())
+    assert out in ("delivered", "queued")

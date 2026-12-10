@@ -200,7 +200,7 @@ def test_the_codex_manifest_points_at_the_codex_skill_and_an_empty_hooks_file() 
     codex = json.loads((PLUGIN / ".codex-plugin" / "plugin.json").read_text())
     claude = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
     assert codex["name"] == claude["name"] == "agent-chat"
-    assert codex["version"] == claude["version"] == "0.5.4"
+    assert codex["version"] == claude["version"] == "0.6.0"
     assert codex["skills"] == "./codex-skills/"
     assert codex["hooks"] == "./codex/hooks.json"
     assert json.loads((PLUGIN / "codex" / "hooks.json").read_text()) == {"hooks": {}}
@@ -654,7 +654,10 @@ def test_mail_is_not_queued_when_zmx_history_fails(
     run.stop()
     assert fakes.calls() == []
     [line] = [x for x in run.lines if x.startswith("not queued")]
-    assert "zmx history w-codex failed: session not found: w-codex" in line
+    assert (
+        "zmx history w-codex failed (" in line
+        and "): session not found: w-codex" in line
+    )
 
 
 def test_the_thread_mode_does_not_read_the_screen(
@@ -1348,3 +1351,89 @@ def test_status_as_codex_takes_the_hub_line_from_the_running_watch_codex(
         assert shown["hub"] == f"{HUB}: not covered (no watch-codex runs)"
     finally:
         hook.release()
+
+
+# A second zmx folder with its own binary (agterm-server's bundled zmx)
+
+
+def _extra_folder(tmp_path: Path, name: str) -> Path:
+    """A second fake ``zmx`` in its own directory, reading its own files."""
+    bin2 = tmp_path / name
+    bin2.mkdir()
+    zmx2 = bin2 / "zmx"
+    zmx2.write_text(FAKE_ZMX)
+    zmx2.chmod(0o755)
+    return bin2
+
+
+def test_zmx_sessions_merge_the_extra_folder_and_the_default_wins(
+    tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work = tmp_path / "box" / f.PROJECT
+    work.mkdir(parents=True)
+    fakes.sessions([("w-codex", work, "codex", THREAD)])
+    bin2 = _extra_folder(tmp_path, "bin2")
+    row = "\t".join(
+        [
+            "name=w-codex",
+            "pid=2",
+            "clients=0",
+            f"cwd=file://{work}",
+            "zpc.pair=p0000001",
+            "zpc.role=codex",
+            "zpc.inc=7",
+            f"zpc.thread={THREAD_B}",
+            "cmd=codex",
+        ]
+    )
+    (bin2 / "zmx-ls.txt").write_text(f"  {row}\n")
+    monkeypatch.setenv(watch.ZMX_EXTRA_ENV, str(bin2 / "zmx"))
+    sessions = {s.name: s for s in watch.zmx_sessions()}
+    assert sorted(sessions) == ["w-codex"]
+    assert sessions["w-codex"].src == "", "the default folder wins a name collision"
+
+    (fakes.bin / "zmx-ls.txt").unlink()
+    monkeypatch.setenv(watch.ZMX_ENV, str(fakes.bin / "zmx"))
+    [only] = watch.zmx_sessions()
+    assert (only.name, only.src) == ("w-codex", str(bin2 / "zmx"))
+
+
+def test_a_broken_extra_binary_fails_the_listing(
+    tmp_path: Path, fakes: Fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bin2 = _extra_folder(tmp_path, "bin2")
+    (bin2 / "zmx").write_text("#!/bin/sh\nexit 3\n")
+    monkeypatch.setenv(watch.ZMX_EXTRA_ENV, str(bin2 / "zmx"))
+    with pytest.raises(watch.AgentChatError, match="zmx ls failed"):
+        watch.zmx_sessions()
+
+
+def test_mail_is_queued_to_a_session_in_the_extra_folder(
+    host: Host, fakes: Fakes, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work = tmp_path / "box" / f.PROJECT
+    work.mkdir(parents=True)
+    bin2 = _extra_folder(tmp_path, "bin2")
+    row = "\t".join(
+        [
+            "name=w-codex",
+            "pid=2",
+            "clients=0",
+            f"cwd=file://{work}",
+            "zpc.pair=p0000001",
+            "zpc.role=codex",
+            "zpc.inc=7",
+            f"zpc.thread={THREAD}",
+            "cmd=codex",
+        ]
+    )
+    (bin2 / "zmx-ls.txt").write_text(f"  {row}\n")
+    (bin2 / "zmx-history-w-codex.txt").write_text(footer("zpc-7"))
+    monkeypatch.setenv(watch.ZMX_EXTRA_ENV, str(bin2 / "zmx"))
+    run = Running()
+    host.hs.post(f.ROOM, f.HUMAN, "@codex-a: hello")
+    until(lambda: len(fakes.calls()) == 1)
+    run.stop()
+    assert fakes.calls()[0]["argv"][:3] == ["queue", "--thread", THREAD]
+    assert "history w-codex" in (bin2 / "zmx.log").read_text().splitlines()
+    assert "history" not in (fakes.bin / "zmx.log").read_text().splitlines()
