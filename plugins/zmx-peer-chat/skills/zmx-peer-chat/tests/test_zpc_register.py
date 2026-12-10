@@ -42,7 +42,7 @@ from zpc_fakes import (
     tui_footer,
 )
 
-from zpc.common import ZpcError, pair_id
+from zpc.common import LABEL_THREAD, ZpcError, pair_id
 from zpc.daemon import DaemonError, ThreadInfo
 from zpc.register import (
     BIND_SECONDS,
@@ -50,6 +50,7 @@ from zpc.register import (
     Registration,
     _candidates,
     _command,
+    adopt,
     bind,
     bind_in_background,
     prepare,
@@ -167,7 +168,7 @@ def test_fresh_start_binds_the_one_new_thread_in_the_directory(tmp_path: Path) -
     reg, got = _register(tmp_path, daemon, zmx, Clock(), THREAD_C)
     assert got["zpc.thread"] == THREAD_C
     assert daemon.names == {THREAD_C: f"zpc-{reg.inc}"}
-    assert zmx.set_calls == [("w-codex", got)]
+    assert zmx.set_calls == [("w-codex", got, "")]
 
 
 def test_a_fresh_start_binds_the_thread_of_its_thread_started_notification(
@@ -639,7 +640,7 @@ def test_of_several_candidates_the_one_the_footer_shows_is_bound(
         THREAD_C: f"zpc-{reg.inc}-unbound",
         THREAD_A: f"zpc-{reg.inc}",
     }
-    assert zmx.set_calls == [("w-codex", got)]
+    assert zmx.set_calls == [("w-codex", got, "")]
 
 
 def test_a_leftover_thread_that_reads_as_now_is_not_bound(tmp_path: Path) -> None:
@@ -661,7 +662,7 @@ def test_a_leftover_thread_that_reads_as_now_is_not_bound(tmp_path: Path) -> Non
         THREAD_A: f"zpc-{reg.inc}-unbound",  # tried, never shown
         THREAD_C: f"zpc-{reg.inc}",
     }
-    assert zmx.set_calls == [("w-codex", got)]
+    assert zmx.set_calls == [("w-codex", got, "")]
 
 
 def test_a_candidate_the_footer_never_shows_sets_no_label(tmp_path: Path) -> None:
@@ -847,7 +848,7 @@ def test_a_late_daemon_binds_the_new_thread_not_a_leftover(tmp_path: Path) -> No
         THREAD_A: f"zpc-{reg.inc}-unbound",
         THREAD_C: f"zpc-{reg.inc}",
     }
-    assert zmx.set_calls == [("w-codex", got)]
+    assert zmx.set_calls == [("w-codex", got, "")]
 
 
 def test_two_registrations_in_one_directory_refuse(tmp_path: Path) -> None:
@@ -899,3 +900,144 @@ def test_pair_id_comes_from_the_full_path(tmp_path: Path) -> None:
     assert pair_id(str(tmp_path), "two") == "two"
     with pytest.raises(ZpcError):
         pair_id(str(tmp_path), "../x")
+
+
+# Adopting a session that already runs (agterm-server panes)
+
+
+def _adopt(
+    tmp_path: Path,
+    daemon: FakeDaemon,
+    zmx: FakeZmx,
+    clock: Clock,
+    shown: str | None = None,
+    src: str = "",
+    cmd: str = "agterm-server attach w-codex",
+    role: str = "codex",
+    name: str = "w-codex",
+) -> tuple[Registration, dict[str, str]]:
+    """Adopt the running session ``name``; its TUI shows thread ``shown``."""
+    work = tmp_path / "work"
+    work.mkdir(exist_ok=True)
+    zmx.live[name] = Session(name, 42, cmd=cmd, src=src)
+    if shown is not None:
+        zmx.footers[name] = tui_footer(daemon, shown)
+    reg = adopt(role, name, str(work), None, zmx, tmp_path, lambda: daemon, NOW)
+    got = bind(reg, zmx, lambda: daemon, 10, clock.sleep, clock.now)
+    return reg, got
+
+
+def test_adopt_labels_a_running_claude_session(tmp_path: Path) -> None:
+    zmx = FakeZmx()
+    reg, got = _adopt(
+        tmp_path, _no_daemon, zmx, Clock(), role="claude", name="w-claude"
+    )
+
+    assert reg.adopted
+    assert got["zpc.role"] == "claude" and LABEL_THREAD not in got
+    assert [name for name, _, _ in zmx.set_calls] == ["w-claude"]
+
+
+def test_adopt_labels_through_the_session_folder(tmp_path: Path) -> None:
+    zmx = FakeZmx()
+    _, got = _adopt(
+        tmp_path, _no_daemon, zmx, Clock(), src="/bin/extra-zmx", role="claude"
+    )
+    [(name, labels_, src)] = zmx.set_calls
+    assert (name, src) == ("w-codex", "/bin/extra-zmx")
+    assert got["zpc.pair"] == labels_["zpc.pair"]
+
+
+def test_adopt_binds_the_fresh_thread_without_reading_the_command(
+    tmp_path: Path,
+) -> None:
+    # The pane's session was created by agterm-server, so cmd= is the
+    # server's, never a codex command: the thread comes from the times alone.
+    work = str((tmp_path / "work").resolve())
+    (tmp_path / "work").mkdir()
+    before = {THREAD_A: thread(THREAD_A, work, 5)}
+    after = {
+        THREAD_A: thread(THREAD_A, work, SINCE + 1),
+        THREAD_C: thread(THREAD_C, work, SINCE + 1, created=SINCE + 1),
+    }
+    daemon, zmx, clock = FakeDaemon([before, after]), FakeZmx(), Clock()
+    reg, got = _adopt(tmp_path, daemon, zmx, clock, shown=THREAD_C)
+    assert got["zpc.thread"] == THREAD_C
+    assert daemon.names == {THREAD_C: f"zpc-{reg.inc}"}
+
+
+def test_adopt_refuses_a_session_that_is_not_running(tmp_path: Path) -> None:
+    zmx = FakeZmx()
+    with pytest.raises(ZpcError, match="w-codex is not running") as err:
+        adopt("codex", "w-codex", str(tmp_path), None, zmx, tmp_path, _no_daemon, NOW)
+    assert err.value.code == 2 and zmx.set_calls == []
+
+
+def test_adopt_of_a_claude_session_never_opens_the_daemon(tmp_path: Path) -> None:
+    zmx = FakeZmx()
+    _adopt(tmp_path, _no_daemon, zmx, Clock(), role="claude")
+
+
+# Two zmx folders: the default one, and a second one with its own binary
+# (agterm-server's bundled zmx). One binary per folder; a session found in
+# the second carries that binary as its src.
+
+
+def _folder_exe(tmp_path: Path, name: str, ls_lines: list[str]) -> Path:
+    d = tmp_path / name
+    d.mkdir()
+    listing = d / "ls.txt"
+    listing.write_text("".join(f"{line}\n" for line in ls_lines))
+    exe = d / "zmx"
+    exe.write_text(
+        "#!/bin/sh\n"
+        f'echo "$@" >> "{d / "log"}"\n'
+        f'case $1 in ls) cat "{listing}" ;; set|history) exit 0 ;; *) exit 9 ;; esac\n'
+    )
+    exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+    return exe
+
+
+def test_sessions_merge_the_second_folder_and_the_default_wins(
+    tmp_path: Path,
+) -> None:
+    a = _folder_exe(tmp_path, "a", ["  name=w-a\tpid=1", "  name=w-b\tpid=2"])
+    b = _folder_exe(tmp_path, "b", ["  name=w-b\tpid=3", "  name=w-c\tpid=4"])
+    sessions = Zmx(str(a), str(b)).sessions()
+    assert sorted(sessions) == ["w-a", "w-b", "w-c"]
+    assert sessions["w-b"].src == "" and sessions["w-c"].src == str(b)
+
+
+def test_without_the_extra_env_only_the_default_folder_is_listed(
+    tmp_path: Path,
+) -> None:
+    a = _folder_exe(tmp_path, "a", ["  name=w-a\tpid=1"])
+    assert sorted(Zmx(str(a)).sessions()) == ["w-a"]
+
+
+def test_set_labels_and_history_route_to_the_session_folder(
+    tmp_path: Path,
+) -> None:
+    a = _folder_exe(tmp_path, "a", ["  name=w-a\tpid=1"])
+    b = _folder_exe(tmp_path, "b", ["  name=w-c\tpid=4"])
+    zmx = Zmx(str(a), str(b))
+    sessions = zmx.sessions()
+    zmx.set_labels("w-c", {"zpc.role": "codex"}, sessions["w-c"].src)
+    zmx.history("w-c", sessions["w-c"].src)
+    assert (tmp_path / "b" / "log").read_text().splitlines() == [
+        "ls",
+        "set w-c zpc.role=codex",
+        "history w-c",
+    ]
+    assert "set" not in (tmp_path / "a" / "log").read_text().splitlines()[1:]
+
+
+def test_a_broken_extra_binary_fails_the_listing(tmp_path: Path) -> None:
+    a = _folder_exe(tmp_path, "a", ["  name=w-a\tpid=1"])
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    exe = broken / "zmx"
+    exe.write_text("#!/bin/sh\nexit 3\n")
+    exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+    with pytest.raises(ZpcError, match="zmx ls failed"):
+        Zmx(str(a), str(exe)).sessions()

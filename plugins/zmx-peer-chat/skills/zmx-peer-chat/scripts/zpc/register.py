@@ -132,6 +132,9 @@ class Registration:
     # True when the bound thread is not one the session's command picked
     # exactly: an exact candidate failed and a time-based one was shown.
     left_exact: bool = False
+    # True when the session was adopted instead of created by the launcher:
+    # bind then ignores the session's command, which is not the agent's.
+    adopted: bool = False
     lock: IO[str] | None = None
 
 
@@ -200,6 +203,57 @@ def prepare(
     except BaseException:
         if reg.watch is not None:
             reg.watch.close()
+        reg.lock.close()
+        raise
+    return reg
+
+
+def adopt(
+    role: str,
+    session: str,
+    directory: str,
+    pair: str | None,
+    zmx: Zmx,
+    root: Path,
+    open_daemon: OpenDaemon,
+    wall: Callable[[], float] = time.time,
+) -> Registration:
+    """Get ready to label a session that already runs, and that we sit inside.
+
+    agterm-server creates each pane's zmx session before any launcher runs,
+    and its command is the server's, so the bind cannot pick the Codex thread
+    from it: the snapshot is taken here and the thread is found from the
+    times alone (a TUI that starts after the adopt shows a fresh thread).
+
+    Raises:
+        ZpcError: Bad arguments (2), the session is not running (2), an
+            unexpected answer from an open daemon (3) or a concurrent
+            registration for the same directory (4). A daemon that cannot be
+            opened leaves an empty snapshot instead.
+    """
+    if role not in ROLES:
+        raise ZpcError(f"bad role: {role!r}", 2)
+    check_token(session, "session name")
+    real = os.path.realpath(directory)
+    if not os.path.isdir(real):
+        raise ZpcError(f"no such directory: {directory}", 2)
+    live = zmx.sessions().get(session)
+    if live is None:
+        raise ZpcError(f"zmx session {session} is not running", 2)
+    reg = Registration(role, session, real, pair_id(real, pair), secrets.token_hex(4))
+    reg.adopted = True
+    reg.lock = _dir_lock(root, real)
+    try:
+        if role == "codex":
+            reg.since = int(wall())
+            try:
+                d = open_daemon()
+            except DaemonError:
+                reg.snapshot = False  # no daemon yet: nothing is loaded
+            else:
+                with d:
+                    _snapshot(d, reg)
+    except BaseException:
         reg.lock.close()
         raise
     return reg
@@ -404,6 +458,9 @@ def bind(
 ) -> dict[str, str]:
     """Wait for the session (and its Codex thread), then label it; return the labels.
 
+    An adopted session's command is the server's, not the agent's, so it is
+    never read: the thread comes from the times alone.
+
     Raises:
         ZpcError: The session, a reachable Codex daemon or a Codex thread the
             TUI footer shows did not appear within ``timeout`` seconds (5). No
@@ -421,14 +478,15 @@ def bind(
             if now() >= deadline:
                 raise ZpcError(f"session {reg.session} did not appear; no label set", 5)
             sleep(0.2)
+        cmd = None if reg.adopted else session.cmd
         if reg.role == "codex":
             labels[LABEL_THREAD] = _find_thread(
-                reg, zmx, open_daemon, session.cmd, deadline, sleep, now
+                reg, zmx, open_daemon, cmd, deadline, sleep, now
             )
     finally:
         if reg.watch is not None:
             reg.watch.close()
-    zmx.set_labels(reg.session, labels)
+    zmx.set_labels(reg.session, labels, session.src)
     return labels
 
 
@@ -460,6 +518,8 @@ def bind_in_background(
         line = f"{reg.session}: labelled " + " ".join(
             f"{k}={v}" for k, v in sorted(labels.items())
         )
+        if reg.adopted:
+            line += " (adopted)"
         if not reg.snapshot:
             line += " (no Codex daemon at registration)"
         if reg.left_exact:

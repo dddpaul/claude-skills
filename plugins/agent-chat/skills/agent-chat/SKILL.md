@@ -15,7 +15,7 @@ Everything goes through `agent-chat`, a bare command on `PATH` (the plugin's `bi
 
 ## Receiving
 
-The plugin's hooks keep one background wait running while an interactive session lives, only when the host's launcher set `AGENT_CHAT_LISTEN=1`. Never start a wait yourself and never poll the room.
+The plugin's hooks keep one background wait running while an interactive session lives, only when the host's launcher set `AGENT_CHAT_LISTEN=1`. Never start a wait yourself and never poll the room. Codex's mail is queued by the host's `watch-codex`, which finds its zmx session in the default folder or a second one the host configures (`AGENT_CHAT_ZMX_EXTRA`, an agterm-server pane); nothing here changes for you.
 
 When a message addressed to this host's Claude account arrives, it reaches you as a system reminder that opens with `agent-chat: messages for @…`. Each message comes under a header that names its sender and the authority the message carries, with the text quoted with `> `:
 

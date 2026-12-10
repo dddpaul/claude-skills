@@ -19,8 +19,8 @@ from .common import (
 from .daemon import Daemon
 from .mailbox import Mailbox, mail_root, prepare_message, take_message
 from .procs import claude_ancestor
-from .register import BIND_SECONDS, bind, bind_in_background, prepare
-from .router import find_me, send
+from .register import BIND_SECONDS, adopt, bind, bind_in_background, prepare
+from .router import find_me, own_session, send
 from .zmx import Zmx
 
 # A wait started by the hooks ends a little before the hooks' 24 h timeout;
@@ -50,12 +50,26 @@ def _owner() -> int:
 
 
 def cmd_register(a: argparse.Namespace) -> int:
-    """Label a new session, in the background unless --foreground."""
+    """Label a session, in the background unless --foreground.
+
+    ``--adopt`` labels a session that already runs and that this command
+    sits inside (``--session`` names it, or ``ZMX_SESSION`` does); without
+    it, the session is about to be created and must not exist yet.
+    """
     zmx, root = Zmx(), mail_root()
-    reg = prepare(a.role, a.session, a.dir, a.pair, zmx, root, Daemon.open)
-    if reg is None:
-        print(f"register: session {a.session} exists; its labels are left as they are")
-        return 0
+    if a.adopt:
+        session = a.session or own_session(None)
+        reg = adopt(a.role, session, a.dir, a.pair, zmx, root, Daemon.open)
+    else:
+        if not a.session:
+            raise ZpcError("register needs --session (or --adopt)", 2)
+        reg = prepare(a.role, a.session, a.dir, a.pair, zmx, root, Daemon.open)
+        if reg is None:
+            print(
+                f"register: session {a.session} exists; its labels are left as they are"
+            )
+            return 0
+    name = reg.session
 
     def run() -> dict[str, str]:
         return bind(reg, zmx, Daemon.open, a.timeout)
@@ -65,7 +79,7 @@ def cmd_register(a: argparse.Namespace) -> int:
         print(" ".join(f"{k}={v}" for k, v in sorted(labels.items())))
         return 0
     bind_in_background(reg, root / "register.log", run)
-    print(f"register: labelling {a.session} in the background (log: register.log)")
+    print(f"register: labelling {name} in the background (log: register.log)")
     return 0
 
 
@@ -179,9 +193,16 @@ def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="zmx-peer-chat", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    r = sub.add_parser("register", help="label a new session (the launcher's helper)")
+    r = sub.add_parser("register", help="label a new session, or --adopt a running one")
     r.add_argument("--role", required=True, choices=("claude", "codex"))
-    r.add_argument("--session", required=True)
+    r.add_argument(
+        "--session", help="the session; with --adopt, ZMX_SESSION by default"
+    )
+    r.add_argument(
+        "--adopt",
+        action="store_true",
+        help="label a session that already runs and that this command sits in",
+    )
     r.add_argument("--dir", default=".")
     r.add_argument("--pair")
     r.add_argument("--timeout", type=float, default=BIND_SECONDS)

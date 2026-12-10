@@ -44,19 +44,21 @@ class FakeZmx:
         self.screens = screens or {}
         # Screens that change, such as a footer that follows a thread's name.
         self.footers: dict[str, Callable[[], str]] = {}
-        self.set_calls: list[tuple[str, dict[str, str]]] = []
+        self.set_calls: list[tuple[str, dict[str, str], str]] = []
+        self.history_calls: list[tuple[str, str]] = []
 
     def sessions(self) -> dict[str, Session]:
         return {
-            n: Session(s.name, s.pid, dict(s.labels), s.cmd)
+            n: Session(s.name, s.pid, dict(s.labels), s.cmd, s.src)
             for n, s in self.live.items()
         }
 
-    def set_labels(self, name: str, new: dict[str, str]) -> None:
-        self.set_calls.append((name, dict(new)))
+    def set_labels(self, name: str, new: dict[str, str], src: str = "") -> None:
+        self.set_calls.append((name, dict(new), src))
         self.live[name].labels.update(new)
 
-    def history(self, name: str) -> str:
+    def history(self, name: str, src: str = "") -> str:
+        self.history_calls.append((name, src))
         if name in self.footers:
             return self.footers[name]()
         return self.screens.get(name, "")

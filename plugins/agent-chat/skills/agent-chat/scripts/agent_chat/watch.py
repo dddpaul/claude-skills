@@ -31,6 +31,10 @@ from .threads import Budget
 
 CODEX_ENV = "AGENT_CHAT_CODEX"
 ZMX_ENV = "AGENT_CHAT_ZMX"
+# A second zmx folder's own binary (agterm-server's bundled zmx); its
+# sessions are listed with the first, and a name present in both folders is
+# the default folder's.
+ZMX_EXTRA_ENV = "AGENT_CHAT_ZMX_EXTRA"
 # The most UTF-8 bytes of one `codex queue --message` text; Linux caps one
 # argument at 131072 (MAX_ARG_STRLEN).
 QUEUE_BYTES = 100_000
@@ -68,12 +72,15 @@ class Session:
     name: str
     cwd: str | None = None
     labels: dict[str, str] = field(default_factory=dict)
+    # The zmx binary that listed this session; empty for the default folder's.
+    src: str = ""
 
 
-def parse_ls(text: str) -> list[Session]:
+def parse_ls(text: str, src: str = "") -> list[Session]:
     """Parse ``zmx ls``: tab-separated ``key=value`` fields from ``name=`` on.
 
-    ``cwd`` is a ``file://`` URL; it comes back as a path.
+    ``cwd`` is a ``file://`` URL; it comes back as a path. ``src`` is stored
+    on every session.
     """
     sessions = []
     for line in text.splitlines():
@@ -89,7 +96,7 @@ def parse_ls(text: str) -> list[Session]:
         if cwd and cwd.startswith("file:"):
             cwd = unquote(urlsplit(cwd).path) or None
         labels = {k: v for k, v in fields.items() if k not in _BUILTIN}
-        sessions.append(Session(fields["name"], cwd, labels))
+        sessions.append(Session(fields["name"], cwd, labels, src))
     return sessions
 
 
@@ -97,38 +104,41 @@ def _command(env: str, default: str) -> list[str]:
     return (os.environ.get(env) or default).split()
 
 
-def zmx_sessions() -> list[Session]:
-    """Return the live zmx sessions (``AGENT_CHAT_ZMX`` overrides the binary)."""
+def _zmx_run(args: list[str], what: str) -> str:
     try:
-        done = subprocess.run(
-            [*_command(ZMX_ENV, "zmx"), "ls"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
+        done = subprocess.run(args, capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise AgentChatError(f"zmx ls failed: {exc}") from exc
+        raise AgentChatError(f"{what} failed: {exc}") from exc
     if done.returncode != 0:
         why = done.stderr.strip() or f"exit {done.returncode}"
-        raise AgentChatError(f"zmx ls failed: {why}")
-    return parse_ls(done.stdout)
-
-
-def zmx_history(name: str) -> str:
-    """Return the plain-text scrollback of zmx session ``name``."""
-    try:
-        done = subprocess.run(
-            [*_command(ZMX_ENV, "zmx"), "history", name],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise AgentChatError(f"zmx history {name} failed: {exc}") from exc
-    if done.returncode != 0:
-        why = done.stderr.strip() or f"exit {done.returncode}"
-        raise AgentChatError(f"zmx history {name} failed: {why}")
+        raise AgentChatError(f"{what} failed: {why}")
     return done.stdout
+
+
+def zmx_sessions() -> list[Session]:
+    """Return the live zmx sessions, both folders when ``AGENT_CHAT_ZMX_EXTRA``
+    names a second folder's binary.
+
+    ``AGENT_CHAT_ZMX`` overrides the default folder's binary.
+    """
+    found = {
+        s.name: s
+        for s in parse_ls(_zmx_run([*_command(ZMX_ENV, "zmx"), "ls"], "zmx ls"))
+    }
+    if extra := os.environ.get(ZMX_EXTRA_ENV, "").strip():
+        for s in parse_ls(_zmx_run([extra, "ls"], "zmx ls"), extra):
+            found.setdefault(s.name, s)
+    return list(found.values())
+
+
+def zmx_history(name: str, src: str = "") -> str:
+    """Return the plain-text scrollback of zmx session ``name``.
+
+    ``src`` picks the folder: the binary that listed the session, from
+    :func:`zmx_sessions`.
+    """
+    exe = [src] if src else _command(ZMX_ENV, "zmx")
+    return _zmx_run([*exe, "history", name], f"zmx history {name}")
 
 
 def tui_shows(screen: str, name: str) -> bool:
@@ -198,15 +208,16 @@ def find_session(
     return session, ""
 
 
-def check_screen(session: Session, history: Callable[[str], str]) -> str:
+def check_screen(session: Session, history: Callable[[str, str], str]) -> str:
     """Return why mail must not go to ``session``'s thread now, else ``""``.
 
     The TUI must show the thread in its footer: ``/new`` or ``/resume`` move
-    it to another thread, and a thread no TUI shows runs headless.
+    it to another thread, and a thread no TUI shows runs headless. The
+    history callable takes the session name and its folder's binary.
     """
     name = f"zpc-{session.labels[INC]}"
     try:
-        screen = history(session.name)
+        screen = history(session.name, session.src)
     except AgentChatError as exc:
         return str(exc)
     if tui_shows(screen, name):
@@ -252,7 +263,7 @@ class CodexWatcher(SyncLoop):
         thread: str | None = None,
         alias: str | None = None,
         sessions: Callable[[], list[Session]] = zmx_sessions,
-        history: Callable[[str], str] = zmx_history,
+        history: Callable[[str, str], str] = zmx_history,
         queue: Callable[[str, str], None] = codex_queue,
         now: Callable[[], float] = time.monotonic,
     ) -> None:

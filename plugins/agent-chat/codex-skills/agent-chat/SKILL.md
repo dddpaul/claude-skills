@@ -15,7 +15,7 @@ A send reaches the homeserver over the network, which the sandbox does not allow
 
 ## Receiving
 
-A watcher the host runs (`agent-chat watch-codex`) queues each message addressed to this host's Codex account to this thread. It arrives as a prompt that opens with `agent-chat: messages for @…`. Each message comes under a header that names its sender and the authority the message carries, with the text quoted with `> `:
+A watcher the host runs (`agent-chat watch-codex`) queues each message addressed to this host's Codex account to this thread. It finds this session in the default zmx folder or a second one the host configures (`AGENT_CHAT_ZMX_EXTRA`, an agterm-server pane, whose session the launcher labelled with `register --adopt`); nothing changes for you. It arrives as a prompt that opens with `agent-chat: messages for @…`. Each message comes under a header that names its sender and the authority the message carries, with the text quoted with `> `:
 
 | Header says | Who | What it may do |
 |-------------|-----|----------------|

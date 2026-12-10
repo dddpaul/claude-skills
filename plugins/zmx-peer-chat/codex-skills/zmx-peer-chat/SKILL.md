@@ -1,6 +1,6 @@
 ---
 name: zmx-peer-chat
-description: 'Hold a back-and-forth conversation with Claude Code running in its own zmx session on the same Linux box, as peers, without agterm. Use when the user says "chat with claude", "talk to claude", "work with claude", "ask claude", "discuss this with claude", or when a prompt arrives starting with "Chat from Claude:". Box only: both sessions must have been started by the box launcher with the plugin''s register helper. Not for a one-shot task handed to Claude, and not for agents on other hosts or the user''s project room (that is agent-chat).'
+description: 'Hold a back-and-forth conversation with Claude Code running in its own zmx session on the same Linux box, as peers, without agterm. Use when the user says "chat with claude", "talk to claude", "work with claude", "ask claude", "discuss this with claude", or when a prompt arrives starting with "Chat from Claude:". Box only: both sessions must be registered by the box launcher''s register helper (at creation, or in place with `--adopt`). Not for a one-shot task handed to Claude, and not for agents on other hosts or the user''s project room (that is agent-chat).'
 ---
 
 # zmx peer chat, Codex side
@@ -11,7 +11,7 @@ Everything goes through `zmx-peer-chat`, a bare command resolved through `PATH`;
 
 ## Preconditions
 
-This Codex must run in a zmx session that the launcher registered: `zmx-peer-chat status` prints this session's labels, the paired Claude session and whether Claude's wait runs. If it says the session is not registered, or no Claude session is paired, say so and stop. This skill never starts an agent or a session.
+This Codex must run in a zmx session that the launcher registered, at creation or in place with `register --adopt` (an agterm-server pane): `zmx-peer-chat status` prints this session's labels, the paired Claude session and whether Claude's wait runs. If it says the session is not registered, or no Claude session is paired, say so and stop. This skill never starts an agent or a session.
 
 `zmx-peer-chat` talks to zmx and to Claude's mailbox, which the sandbox does not allow. It runs without a per-call approval, outside the sandbox, only when the three `zmx-peer-chat` prefix rules this plugin ships in `codex/rules/zmx-peer-chat.rules` are in `~/.codex/rules/`. If they are absent, leave any approval to the user.
 
