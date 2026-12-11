@@ -133,7 +133,14 @@ Each batch of mail for one room becomes one `codex queue --thread <id> --message
 
 The cursor is saved before the delivery, so a crash never delivers a message twice, and a failed `codex queue` is logged and not retried. Every delivery, refusal and failure, a failure to start included, is one line in the account's `log` and on stderr; only a bad `--thread` or a missing config or token, found before there is an account to log for, shows on stderr alone. One watcher runs per cursor (`watch-codex.cursor`, or `watch-codex-<room>.cursor` with `--thread`); a second one exits with an error. Running `watch-codex --thread <uuid>` and all-rooms `watch-codex` for the same account on one host is unsupported: their locks and cursors differ, so both may queue the same hub mail. SIGTERM or SIGINT abandons a sync in progress and lets a delivery in progress finish, then the watcher exits 0. Under systemd, use `KillMode=mixed`, so that SIGTERM reaches only the watcher and not a `codex queue` it is running. A refused token ends the watcher with exit 1; a network outage is retried for as long as it lasts.
 
-A supervisor's `PATH` may lack `codex` or `zmx`: `AGENT_CHAT_CODEX` and `AGENT_CHAT_ZMX` name the binaries. `AGENT_CHAT_ZMX_EXTRA` names a second zmx folder's own binary, such as agterm-server's bundled one: its sessions are listed with the default folder's, a name present in both folders is the default folder's, and each session's screen is read through the binary that listed it. The token never reaches a command line; the message text on `codex queue`'s command line is room content, not a secret.
+A supervisor's `PATH` may lack `codex` or `zmx`: `AGENT_CHAT_CODEX` and `AGENT_CHAT_ZMX` name the binaries. `AGENT_CHAT_ZMX_EXTRA` names a command that selects a second zmx folder itself, such as agterm-server's: its sessions are listed with the default folder's, a name present in both folders is the default folder's, and each session's screen is read through the command that listed it. The command runs with the inherited environment, so agterm-server's bundled zmx run bare, without `ZMX_DIR`, lists the default folder, which would be listed twice. A wrapper at a stable path selects the folder:
+
+```sh
+#!/bin/sh
+ZMX_DIR=<agterm-server's zmx folder> exec <agterm-server's bundled zmx> "$@"
+```
+
+The token never reaches a command line; the message text on `codex queue`'s command line is room content, not a secret.
 
 ## Checks
 

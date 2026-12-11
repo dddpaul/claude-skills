@@ -124,7 +124,7 @@ Every demonstration below "Box demonstrations" ran on 2026-10-20 with these vers
 | Path in `plugins/zmx-peer-chat/` | For | What it is |
 |-----------------------------------|-----|------------|
 | `bin/zmx-peer-chat` | both | The one command: register helper, router, mailbox, wait, daemon client. Python 3, stdlib only; the code is in `skills/zmx-peer-chat/scripts/zpc/`. |
-| `.claude-plugin/plugin.json` | Claude | Manifest, version `0.2.0`. Claude Code puts `bin/` on the Bash tool's `PATH`. |
+| `.claude-plugin/plugin.json` | Claude | Manifest, version `0.2.1`. Claude Code puts `bin/` on the Bash tool's `PATH`. |
 | `skills/zmx-peer-chat/SKILL.md` | Claude | How Claude receives, replies and refuses. |
 | `hooks/hooks.json` | Claude | `SessionStart`, `UserPromptSubmit`, `Stop` and `StopFailure` hooks that run `zmx-peer-chat hook-wait` with `asyncRewake`. |
 | `.codex-plugin/plugin.json` | Codex | Manifest: `"skills": "./codex-skills/"` and `"hooks": "./codex/hooks.json"`. |
@@ -190,9 +190,16 @@ A thread that goes from not loaded to loaded also makes the daemon broadcast `th
 
 Without a snapshot every thread in the directory counts as newly loaded, and a leftover reads as created after the snapshot time; the footer check alone keeps it from being bound. A session bound this way logs `labelled … (no Codex daemon at registration)`. Any failure to open the daemon counts as no daemon, a refused handshake or `initialize` included. When no open succeeds by the deadline, the bind logs `no Codex daemon was reachable in time (last error: …); no label set` (code 5); the last error tells an absent daemon from one that refuses the client.
 
-A session a launcher does not create — an agterm-server pane's, which exists before any launcher runs and whose `cmd=` is the server's — is adopted instead: `register --adopt --role <role>` (`--session`, or `$ZMX_SESSION`) labels the session the command sits in, taking the same per-directory lock, and for Codex binds from the times alone: the command gives the exact pick no signal, so the fresh thread is a started candidate. `register.log` marks such a bind `(adopted)`.
+A session a launcher does not create — an agterm-server pane's, which exists before any launcher runs and whose `cmd=` is the server's — is adopted instead: `register --adopt --role <role>` (`--session`, or `$ZMX_SESSION`) labels the session the command sits in, taking the same per-directory lock, and for Codex binds from the times alone: the command gives the exact pick no signal, so the fresh thread is a started candidate. `register.log` marks such a bind `(adopted)`. Inside the pane, the pane's `ZMX_DIR` selects the server's folder for plain `zmx` too, so the `zmx` (or `ZPC_ZMX`) there must be that folder's own zmx: an older zmx lists the panes' daemons but cannot label them or read their screens (`zmx set failed`, then `never showed zpc-… in its footer`).
 
-Sessions may live in a second zmx folder with its own binary, such as agterm-server's `$XDG_RUNTIME_DIR/agterm-zmx-<hex>` and its bundled zmx, which serves its own folder only: `ZPC_ZMX_EXTRA` names that binary, and `status`, `send` and the thread-label lookup cover both folders. A name present in both folders is the default folder's, each session's screen and labels are read and set through the binary that listed it, and without `ZPC_ZMX_EXTRA` nothing changes.
+Sessions may live in a second zmx folder, such as agterm-server's `$XDG_RUNTIME_DIR/agterm-zmx-<hex>`: `ZPC_ZMX_EXTRA` names a command that selects that folder itself, and `status`, `send` and the thread-label lookup cover both folders. The command runs with the inherited environment; agterm-server's bundled zmx run bare, without `ZMX_DIR`, lists the default folder, so that folder would be listed twice and no pane seen. A wrapper at a stable path selects the folder:
+
+```sh
+#!/bin/sh
+ZMX_DIR=<agterm-server's zmx folder> exec <agterm-server's bundled zmx> "$@"
+```
+
+A name present in both folders is the default folder's, each session's screen and labels are read and set through the command that listed it, and without `ZPC_ZMX_EXTRA` nothing changes.
 
 ### Exit codes
 
@@ -265,7 +272,7 @@ Codex loads a plugin's `hooks/hooks.json` unless the manifest's `hooks` names an
 
 1. Before `zmx attach NAME <tool>` creates a session, run `zmx-peer-chat register --role <tool> --session NAME --dir <dir>` (only for `claude` and `codex`), from any directory.
 2. A non-zero exit means no label will be set; the launcher may start the session anyway, and its sends then refuse.
-3. A registration that fails in the background (codes 3, 4 and 5) is logged to `register.log` in the mail root and leaves the session unlabelled. For a session that already runs — an agterm-server pane — run `register --adopt --role <role>` inside the pane instead of step 1, and export `ZPC_ZMX_EXTRA` (the second folder's own zmx binary) wherever zmx-peer-chat commands must see that folder's sessions.
+3. A registration that fails in the background (codes 3, 4 and 5) is logged to `register.log` in the mail root and leaves the session unlabelled. For a session that already runs — an agterm-server pane — run `register --adopt --role <role>` inside the pane instead of step 1, and export `ZPC_ZMX_EXTRA` (a command that selects the second folder, such as the `ZMX_DIR` wrapper above) wherever zmx-peer-chat commands must see that folder's sessions.
 4. Start one session per directory at a time; a second registration in the same directory while one binds exits 4. No other Codex TUI may start or resume a thread in that directory during the bind, which lasts up to `--timeout` (under two seconds with codex-cli 0.163.0; with 0.166.0 and the exact pick about 1.6 seconds for `codex` and for `codex resume --last`, the thread loaded or not; just over `FALLBACK_SECONDS`, 20, only when the thread is a still-loaded resume that the exact pick does not find: it has no signal, for another command or a `--last` query that returns no thread, or its answer is wrong both times it is asked; a fallback for a fresh start or an unloaded resume binds as soon as the thread loads); one that only runs a turn there is ignored, and a thread another TUI shows is never bound because the new session's footer does not show it. Such a thread can still be tried: a wrong exact pick names it at once, and once `FALLBACK_SECONDS` have passed any idle one may be named; it carries `zpc-<inc>` for up to `CONFIRM_SECONDS` before it gets its name back, and sends to that TUI refuse meanwhile.
 
 ## Box demonstrations

@@ -200,7 +200,7 @@ def test_the_codex_manifest_points_at_the_codex_skill_and_an_empty_hooks_file() 
     codex = json.loads((PLUGIN / ".codex-plugin" / "plugin.json").read_text())
     claude = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
     assert codex["name"] == claude["name"] == "agent-chat"
-    assert codex["version"] == claude["version"] == "0.6.0"
+    assert codex["version"] == claude["version"] == "0.6.1"
     assert codex["skills"] == "./codex-skills/"
     assert codex["hooks"] == "./codex/hooks.json"
     assert json.loads((PLUGIN / "codex" / "hooks.json").read_text()) == {"hooks": {}}
@@ -1353,7 +1353,7 @@ def test_status_as_codex_takes_the_hub_line_from_the_running_watch_codex(
         hook.release()
 
 
-# A second zmx folder with its own binary (agterm-server's bundled zmx)
+# A second zmx folder, listed through a command that selects it (a ZMX_DIR wrapper)
 
 
 def _extra_folder(tmp_path: Path, name: str) -> Path:
