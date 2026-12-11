@@ -55,9 +55,16 @@ The Codex manifest points `hooks` at the empty `codex/hooks.json`: otherwise Cod
 
 Call the register helper for `claude` and `codex` sessions only, right before the session is created, and start one session per directory at a time; no other Codex TUI may start or resume a thread in that directory while the helper binds (up to its `--timeout`, 60 seconds by default, long enough for a TUI held back by a startup dialog). It returns at once and labels the session from a detached child, usually within two seconds with codex-cli 0.172.0 (just over 20 only when the thread is a still-loaded resume the exact pick does not find, because it has no signal or its `--last` answer is wrong); failures are logged to `register.log` in the mail root (`/tmp/zmx-peer-chat-<uid>`). See the exit codes in `design/zmx-peer-chat.md`.
 
-For a session a launcher does not create — an agterm-server pane's zmx session, which exists before any launcher runs and whose command is the server's — the launcher runs `register --adopt --role claude|codex` inside the pane instead: it labels the session it sits in (`--session`, or `$ZMX_SESSION`), taking the same per-directory lock, and for Codex binds the thread from the daemon's times alone, since the session's command is not a codex command. `register.log` marks such a bind `(adopted)`.
+For a session a launcher does not create — an agterm-server pane's zmx session, which exists before any launcher runs and whose command is the server's — the launcher runs `register --adopt --role claude|codex` inside the pane instead: it labels the session it sits in (`--session`, or `$ZMX_SESSION`), taking the same per-directory lock, and for Codex binds the thread from the daemon's times alone, since the session's command is not a codex command. `register.log` marks such a bind `(adopted)`. Inside the pane, the pane's `ZMX_DIR` selects the server's folder for plain `zmx` too, so the `zmx` (or `ZPC_ZMX`) there must be that folder's own zmx: an older zmx lists the panes' daemons but cannot label them or read their screens (`zmx set failed`, then `never showed zpc-… in its footer`).
 
-Sessions may live in a second zmx folder with its own zmx binary, such as agterm-server's `$XDG_RUNTIME_DIR/agterm-zmx-<hex>` and its bundled zmx: `ZPC_ZMX_EXTRA` names that binary, and the session lookups (`status`, `send`, finding the Codex side by its thread label) cover both folders. Each folder is talked to with its own binary — the bundled one serves its own folder only — and a name present in both folders is the default folder's. Old sessions in the default folder keep working, and without `ZPC_ZMX_EXTRA` nothing changes.
+Sessions may live in a second zmx folder, such as agterm-server's `$XDG_RUNTIME_DIR/agterm-zmx-<hex>`: `ZPC_ZMX_EXTRA` names a command that selects that folder itself, and the session lookups (`status`, `send`, finding the Codex side by its thread label) cover both folders. The command runs with the inherited environment, so agterm-server's bundled zmx run bare, without `ZMX_DIR`, lists the default folder: that folder would be listed twice and no pane seen. A wrapper at a stable path selects the folder:
+
+```sh
+#!/bin/sh
+ZMX_DIR=<agterm-server's zmx folder> exec <agterm-server's bundled zmx> "$@"
+```
+
+Each session's screen and labels are read and set through the command that listed it, and a name present in both folders is the default folder's. Old sessions in the default folder keep working, and without `ZPC_ZMX_EXTRA` nothing changes.
 
 ## Checks
 

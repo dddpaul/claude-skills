@@ -31,9 +31,11 @@ from .threads import Budget
 
 CODEX_ENV = "AGENT_CHAT_CODEX"
 ZMX_ENV = "AGENT_CHAT_ZMX"
-# A second zmx folder's own binary (agterm-server's bundled zmx); its
-# sessions are listed with the first, and a name present in both folders is
-# the default folder's.
+# A command that selects a second zmx folder itself, such as a wrapper that
+# runs agterm-server's bundled zmx with ZMX_DIR set to the server's folder
+# (run bare, the bundled zmx lists the default folder); its sessions are
+# listed with the first, and a name present in both folders is the default
+# folder's.
 ZMX_EXTRA_ENV = "AGENT_CHAT_ZMX_EXTRA"
 # The most UTF-8 bytes of one `codex queue --message` text; Linux caps one
 # argument at 131072 (MAX_ARG_STRLEN).
@@ -117,7 +119,7 @@ def _zmx_run(args: list[str], what: str) -> str:
 
 def zmx_sessions() -> list[Session]:
     """Return the live zmx sessions, both folders when ``AGENT_CHAT_ZMX_EXTRA``
-    names a second folder's binary.
+    names a command that selects a second folder itself.
 
     ``AGENT_CHAT_ZMX`` overrides the default folder's binary.
     """

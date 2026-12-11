@@ -4,9 +4,11 @@ Labels are only ever set with ``zmx set`` on a session that already exists:
 ``zmx attach --labels`` on a live session overwrites its labels, so this
 module never attaches.
 
-A second zmx folder with its own binary, ``ZPC_ZMX_EXTRA``, is listed too:
-agterm-server runs its sessions in a folder of its own with a bundled zmx
-that only talks to that folder, so one binary per folder. A session is
+A second zmx folder is listed too: ``ZPC_ZMX_EXTRA`` names a command that
+selects that folder itself, such as a wrapper that runs agterm-server's
+bundled zmx with ``ZMX_DIR`` set to the server's folder. The bundled zmx run
+bare, without ``ZMX_DIR``, lists the default folder, so that folder would be
+listed twice. The command runs with the inherited environment. A session is
 looked up in the default folder first; a second-folder session carries the
 binary that listed it (``Session.src``), and ``history`` and ``set_labels``
 route through it. A name present in both folders is the default folder's.
@@ -76,8 +78,8 @@ class Zmx:
     """Run zmx commands.
 
     ``ZPC_ZMX`` overrides the default folder's binary (tests use a fake);
-    ``ZPC_ZMX_EXTRA`` names a second folder's own binary, which is listed
-    with the first.
+    ``ZPC_ZMX_EXTRA`` names a command that selects a second folder itself
+    (a wrapper that sets ``ZMX_DIR``), which is listed with the first.
     """
 
     def __init__(self, exe: str | None = None, extra: str | None = None) -> None:
