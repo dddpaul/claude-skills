@@ -1,10 +1,10 @@
 ---
 id: TASK-81
 title: Say the second-folder zmx command must select its own folder
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-11T14:58:21Z'
-updated_date: '2026-12-11T15:14:33Z'
+updated_date: '2026-12-11T15:27:20Z'
 labels: []
 dependencies: []
 priority: medium
@@ -78,4 +78,10 @@ This repo is public: no host name, user name, home path, uid or token in docs or
 
 <!-- SECTION:NOTES:BEGIN -->
 Plan: rewrite the second-folder paragraphs (zmx-peer-chat README, design, agent-chat README) to say the extra value is a command that selects its folder, with the ZMX_DIR wrapper example; add the pane ZMX_DIR / older-zmx caveat to the adopt paragraphs; reword zmx.py/watch.py docstrings and comment; bump zmx-peer-chat 0.2.1, agent-chat 0.6.1. SKILL.md files checked: none states the bare-binary claim, unchanged.
+
+Commit: `03d0c14` - task-81: say the second-folder zmx command must select its own folder
+
+Commit: `bf79e12` - task-81: review fixes: say command in the Session.src docstring and test comments
+
+Review: task-reviewer APPROVED (score 8, 0 blocking). Both minor findings fixed: Session.src docstring says command, and the two test comments no longer repeat the own-binary claim. Final: ruff clean; pytest plugins/zmx-peer-chat plugins/agent-chat 455 passed, 7 skipped.
 <!-- SECTION:NOTES:END -->
