@@ -978,9 +978,9 @@ def test_adopt_of_a_claude_session_never_opens_the_daemon(tmp_path: Path) -> Non
     _adopt(tmp_path, _no_daemon, zmx, Clock(), role="claude")
 
 
-# Two zmx folders: the default one, and a second one with its own binary
-# (agterm-server's bundled zmx). One binary per folder; a session found in
-# the second carries that binary as its src.
+# Two zmx folders: the default one, and a second one listed through a command
+# that selects it (a ZMX_DIR wrapper); a session found in the second carries
+# that command as its src.
 
 
 def _folder_exe(tmp_path: Path, name: str, ls_lines: list[str]) -> Path:

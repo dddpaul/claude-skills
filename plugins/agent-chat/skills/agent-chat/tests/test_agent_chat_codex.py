@@ -1353,7 +1353,7 @@ def test_status_as_codex_takes_the_hub_line_from_the_running_watch_codex(
         hook.release()
 
 
-# A second zmx folder with its own binary (agterm-server's bundled zmx)
+# A second zmx folder, listed through a command that selects it (a ZMX_DIR wrapper)
 
 
 def _extra_folder(tmp_path: Path, name: str) -> Path:

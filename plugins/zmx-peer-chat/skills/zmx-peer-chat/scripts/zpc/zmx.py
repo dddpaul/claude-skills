@@ -10,7 +10,7 @@ bundled zmx with ``ZMX_DIR`` set to the server's folder. The bundled zmx run
 bare, without ``ZMX_DIR``, lists the default folder, so that folder would be
 listed twice. The command runs with the inherited environment. A session is
 looked up in the default folder first; a second-folder session carries the
-binary that listed it (``Session.src``), and ``history`` and ``set_labels``
+command that listed it (``Session.src``), and ``history`` and ``set_labels``
 route through it. A name present in both folders is the default folder's.
 """
 
