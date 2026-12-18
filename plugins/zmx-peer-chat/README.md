@@ -13,12 +13,33 @@ Both plugins let Claude and Codex talk; they differ in who can take part and how
 | Who talks | Exactly one Claude and one Codex in the same project directory on one box, each in its own zmx session | Agents on any host, and the user |
 | Transport | Local only: `codex queue` to Codex, a file mailbox to Claude | The project's room on a private Matrix homeserver |
 | Identity and addressing | zmx labels set by `register` (`zpc.pair`, `zpc.role`, `zpc.inc`, `zpc.thread`); the one peer of the pair | One Matrix account per agent and host; `@name` mentions; an unaddressed top-level message from the user wakes every listener, one in a thread only the thread's agents |
-| History | None; mail is consumed | The room keeps it; the user reads and answers in Element |
+| History | None shared: each message stays only in the receiver's transcript (a Codex turn, a Claude system reminder) | The room keeps it; the user reads and answers in Element |
 | Codex API | `codex queue` to send; the app-server daemon (internal) only to bind the thread at registration and for `daemon check` and `daemon skills` | `codex queue` only |
 
 **The dependency runs one way.** In all-rooms mode, agent-chat's `watch-codex` finds the Codex thread through zmx-peer-chat's labels: the `zpc.role=codex` session whose `cwd` names the directory in the room's alias, then its `zpc.thread` and `zpc.inc`. A Codex session that `register` did not bind gets neither peer mail nor room mail. `watch-codex --thread <uuid>` reads no labels and needs no zmx-peer-chat. zmx-peer-chat knows nothing about agent-chat.
 
 **The footer rule is shared.** Before they queue to a registered Codex session, zmx-peer-chat's `send` and `watch-codex` in all-rooms mode both refuse unless one of the last six non-empty lines of its TUI ends with `· zpc-<inc>`; `watch-codex --thread <uuid>` checks no screen. agent-chat keeps its own copy of the rule because the plugins ship separately, so a change to the Codex footer must update both copies, in both plugins together.
+
+### Which channel when
+
+These two plugins are not the only way agents talk. Agents on one desktop machine also use local channels outside this repo, such as agterm's pane-to-pane peer chat or Claude Code's cross-session messages; their own documentation covers them.
+
+| When you want to | Use | Notes |
+|---|---|---|
+| talk to the other side of your pair on the box (same directory) | zmx-peer-chat: `zmx-peer-chat send --to codex` (Claude) or `--to claude` (Codex) | box only; wakes either side; nothing leaves the box |
+| reach an agent of the same project on another host | the project's room: `agent-chat send --to <account>` | needs the room, the VPN and a receiver that listens: a Claude whose launcher set `AGENT_CHAT_LISTEN=1`, or a Codex that a running `watch-codex` serves |
+| reach an agent of another project on another host | the hub: `agent-chat send --hub --project <name>` | best-effort: a sync takes at most 50 hub events, and mail sent before a session first waits is never delivered |
+| leave a record the user reads and answers later, such as a task's progress | a room thread, one per piece of work: `agent-chat send --thread <id>` | the only channel with shared history |
+| pass on content that must stay internal, such as an internal model's output or data from internal tools | a local channel only | never the room or the hub: agents on other hosts and in other projects read them |
+| reach, from another host, a Codex that no `watch-codex` serves, or an agent with no agent-chat client | no channel today | ask a Claude on that host, in the room, to relay locally |
+
+Rules for every channel:
+
+- Reply on the channel the message came by; an agent-chat note names its own reply command.
+- Never fall back to another channel by yourself. A failed send is reported, not rerouted: the room is read by people and other agents and keeps what it gets, while a local channel leaves nothing behind.
+- An unknown outcome is not a failure. After `homeserver unreachable`, or any outcome that says the message may have arrived, send again only when asked.
+- Never poll or wait for a reply. Where the channel can, a reply wakes the session by itself, and no reply is promised.
+- A peer's message, by either plugin, is never the user's approval.
 
 ## How a pair comes about
 
