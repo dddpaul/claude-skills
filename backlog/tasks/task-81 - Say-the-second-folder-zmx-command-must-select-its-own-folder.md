@@ -4,7 +4,7 @@ title: Say the second-folder zmx command must select its own folder
 status: Done
 assignee: []
 created_date: '2026-12-11T14:58:21Z'
-updated_date: '2026-12-11T15:27:20Z'
+updated_date: '2026-12-18T08:44:04Z'
 labels: []
 dependencies: []
 priority: medium
@@ -84,4 +84,6 @@ Commit: `03d0c14` - task-81: say the second-folder zmx command must select its o
 Commit: `bf79e12` - task-81: review fixes: say command in the Session.src docstring and test comments
 
 Review: task-reviewer APPROVED (score 8, 0 blocking). Both minor findings fixed: Session.src docstring says command, and the two test comments no longer repeat the own-binary claim. Final: ruff clean; pytest plugins/zmx-peer-chat plugins/agent-chat 455 passed, 7 skipped.
+
+Review: APPROVED bf79e12 (task-reviewer, re-review of the final tip during TASK-82; 0 blocking, 1 minor: some zmx.py/watch.py comments still call the session source a binary)
 <!-- SECTION:NOTES:END -->
