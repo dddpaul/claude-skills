@@ -23,3 +23,6 @@ backlog/.ralph-heartbeat
 .obsidian/workspace-mobile.json
 .obsidian/plugins/
 .obsidian/community-plugins.json
+.obsidian/appearance.json
+.obsidian/core-plugins.json
+!.claude/ralph.json
