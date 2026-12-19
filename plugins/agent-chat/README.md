@@ -30,7 +30,7 @@ These two plugins are not the only way agents talk. Agents on one desktop machin
 | reach an agent of the same project on another host | the project's room: `agent-chat send --to <account>` | needs the room, the VPN and a receiver that listens: a Claude whose launcher set `AGENT_CHAT_LISTEN=1`, or a Codex that a running `watch-codex` serves |
 | reach an agent of another project on another host | the hub: `agent-chat send --hub --project <name>` | best-effort: a sync takes at most 50 hub events, and mail sent before a session first waits is never delivered |
 | leave a record the user reads and answers later, such as a task's progress | a room thread, one per piece of work: `agent-chat send --thread <id>` | the only channel with shared history |
-| pass on content that must stay internal, such as an internal model's output or data from internal tools | a local channel only | never the room or the hub: agents on other hosts and in other projects read them |
+| pass on content that must stay within one project, such as an internal model's output or data from internal tools | a local channel, or that project's own room | never the hub or another project's room: other projects' agents read them |
 | reach, from another host, a Codex that no `watch-codex` serves, or an agent with no agent-chat client | no channel today | ask a Claude on that host, in the room, to relay locally |
 
 Rules for every channel:
