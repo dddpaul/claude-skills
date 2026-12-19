@@ -4,7 +4,7 @@ title: Upgrade Ralph infrastructure to plugin 0.26.0
 status: In Progress
 assignee: []
 created_date: '2026-12-19T17:02:35Z'
-updated_date: '2026-12-19T17:07:17Z'
+updated_date: '2026-12-19T17:21:47Z'
 labels: []
 dependencies: []
 priority: medium
@@ -23,11 +23,18 @@ Preflight of /ralph-run reports eleven ralph-init managed files behind the insta
 - [x] #2 .claude/ralph.json sets pluginHooks true and git config --bool ralph.pluginHooks prints true
 - [x] #3 CLAUDE.md keeps its ## Project-Specific block byte for byte: git diff master..HEAD -- CLAUDE.md touches no line at or below that heading
 - [x] #4 uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper baseline failure
-- [ ] #5 A commit on the task branch passes the new plugin-shim git hooks (pre-commit and commit-msg run without error)
+- [x] #5 A commit on the task branch passes the new plugin-shim git hooks (pre-commit and commit-msg run without error)
+- [x] #6 The devcontainer builds and starts on node:24-bookworm: devcontainer up --workspace-folder . --remove-existing-container exits 0, and devcontainer exec there prints Node v24.x, the pinned Claude Code and uv versions, LANG=C.UTF-8 and that CLAUDE_CODE_OAUTH_TOKEN is set (never its value); command, exit status and output recorded in the notes
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Plan: run /ralph-init upgrade on task-84-ralph-upgrade: refresh ralph.sh, refine.sh, CLAUDE.md generic block, devcontainer.json (runArgs merged), settings.local.json (template + pptx rules, dead rules stripped), Dockerfile node base patch, .gitignore Obsidian lines; then migrate-plugin-hooks.sh tracked (no local guards, owner chose the plugin versions) and clone on the host.
+
+Commit: `143c6c6` - task-84: upgrade Ralph infrastructure to plugin 0.26.0 and migrate to plugin hooks
+
+Checks: managed-file-drift.sh check exits 0; all five Dockerfile checks exit 0; ralph.pluginHooks true; preflight prints no drift or plugin-hooks warnings; uv run ruff check . passes; uv run pytest: 763 passed, 1 failed (the known test_decision_tree_helper baseline). Commit 143c6c6 passed the plugin-shim pre-commit and commit-msg hooks. migrate clone removed 51 common rules from the gitignored .claude/settings.local.json that the user settings already hold.
+
+Devcontainer check (review R-CORE-6), on the host: devcontainer up --workspace-folder . --remove-existing-container exited 0 (outcome success, firewall verification passed). devcontainer exec --workspace-folder . sh -c 'node --version; claude --version; uv --version; echo LANG/LC_ALL; test -n CLAUDE_CODE_OAUTH_TOKEN; python3 -c ...' exited 0 and printed: v24.24.0; 2.1.283 (Claude Code); uv 0.12.19; LANG=C.UTF-8 LC_ALL=C.UTF-8; token-set; python ok. The build log has no EBADENGINE. npm on Node 24 warns that @anthropic-ai/claude-code's postinstall is not covered by allowScripts; claude --version still works. Review finding 2: moved !.claude/ralph.json into the Claude Code block of .gitignore.
 <!-- SECTION:NOTES:END -->
