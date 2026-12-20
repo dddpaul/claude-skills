@@ -1,10 +1,10 @@
 ---
 id: TASK-85
 title: Retest zmx-peer-chat against codex-cli 0.179.0 and bump its tested version
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-20T11:40:55Z'
-updated_date: '2026-12-20T12:07:42Z'
+updated_date: '2026-12-20T12:09:03Z'
 labels:
   - zmx-peer-chat
 dependencies: []
@@ -97,4 +97,10 @@ Retest on the box 2026-12-20 (recorded in design/zmx-peer-chat.md, "Retest with 
 Commit: `6b5b5a2` - task-85: test zmx-peer-chat against codex-cli 0.179.0
 
 Review fixes (first pass APPROVED on 6b5b5a2 with 3 minor findings): the unload is "within about two minutes" (seen 2 min 3 s after the kill, so the earlier note's "within 2 minutes" is approximate); the busy-TUI record says the six-second capture shows only the footer and that the busy state rests on the timing (R2a sent 14:56:10, a 23 s turn, R2b sent six seconds in); "For the launcher" item 4 names the 0.179.0 bind time (about 2.6 s), as the README does.
+
+Commit: `1964a64` - task-85: fix the review findings: unload time, busy-TUI evidence, launcher bind time
+
+Review: APPROVED 1964a649ad375cdd877708571ebcdbd902bc0061 (task-reviewer, second pass, score 10; the first pass on 6b5b5a2 approved with 3 minor findings, fixed in 1964a64)
+
+Final checks: uv run pytest plugins/zmx-peer-chat 172 passed, uv run ruff check . clean. Released as zmx-peer-chat 0.2.4 with TESTED_CODEX_CLI 0.179.0.
 <!-- SECTION:NOTES:END -->
