@@ -392,8 +392,10 @@ def latest_params(cwd: str, state_db_only: bool) -> dict[str, Any]:
     """Return the ``thread/list`` params of the TUI's ``codex resume --last`` lookup.
 
     They follow ``latest_session_lookup_params`` in ``codex-rs/tui/src/lib.rs``
-    at codex-cli ``rust-v0.172.0``, called for a resume: every model provider
-    (an empty list) and the current account's threads only. Fields the TUI
+    at codex-cli ``rust-v0.172.0``, unchanged at ``rust-v0.179.0``, called for a
+    resume: every model provider (an empty list) and the current account's
+    threads only. 0.179.0 adds an ``originators`` filter only for a hosted
+    cloud backend, never for the local daemon. Fields the TUI
     leaves at None or false are left out, as the daemon's own serializer does
     for ``includeAttachedThreads`` and ``useStateDbOnly``.
     """

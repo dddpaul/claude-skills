@@ -96,7 +96,7 @@ Claude's wait across a Happy mode switch
 ### Known risks
 
 1. **Sends to Codex read the Codex TUI's screen.** TASK-51's probes found no daemon call that tells which thread a TUI shows, so before every `codex queue` the router reads the Codex session's screen with `zmx history` and requires the footer to end with `· zpc-<inc>`. A Codex release that changes the footer, or a dialog over it, makes every send to Codex refuse with exit 1 and `nothing was queued`; it never starts a turn on a thread the TUI does not show. After a Codex upgrade, try one send on a live pair.
-2. **Registration uses an undocumented Codex API.** The register helper reaches the daemon through `codex app-server proxy` and calls `thread/loaded/list`, `thread/read`, `thread/name/set` and `thread/list` and reads the `thread/started` notification, internal JSON-RPC methods of codex-cli; its exact pick copies the TUI's `codex resume --last` query of codex-cli 0.172.0 (`latest_session_lookup_params` in `codex-rs/tui/src/lib.rs`, which changed in 0.172.0, see "Retest with codex-cli 0.172.0"), and its fallback pick relies on how codex-cli sets `createdAt` and `updatedAt`, which changed in 0.166.0: a resume no longer moves `updatedAt`, whether the daemon had the thread loaded or not, so since TASK-63 a newly loaded thread is a candidate whatever its times and the idle threads of the snapshot are a fallback (see "Retest with codex-cli 0.166.0"). The client fails closed: an unexpected frame or answer from a daemon that opened is code 3 (`codex daemon: …`) and sets no label (a daemon that cannot be opened at all, including one that refuses the handshake, counts as absent: the bind retries it and ends as code 5, see "Register"), and a thread it cannot single out is code 4 or 5. Only a failure during the snapshot of a daemon that did open, before the helper returns, reaches the launcher as an exit code; once the detached bind runs, failures go to `register.log` in the mail root. Run `zmx-peer-chat daemon check` after every Codex upgrade: it exits 1 when the installed codex-cli is not the tested one and 3 when the daemon does not answer as expected. A new version needs a box run of the register demonstrations before the launcher relies on it.
+2. **Registration uses an undocumented Codex API.** The register helper reaches the daemon through `codex app-server proxy` and calls `thread/loaded/list`, `thread/read`, `thread/name/set` and `thread/list` and reads the `thread/started` notification, internal JSON-RPC methods of codex-cli; its exact pick copies the TUI's `codex resume --last` query of codex-cli 0.172.0 (`latest_session_lookup_params` in `codex-rs/tui/src/lib.rs`, which changed in 0.172.0 and is the same for the local daemon in 0.179.0, see "Retest with codex-cli 0.172.0" and "Retest with codex-cli 0.179.0"), and its fallback pick relies on how codex-cli sets `createdAt` and `updatedAt`, which changed in 0.166.0: a resume no longer moves `updatedAt`, whether the daemon had the thread loaded or not, so since TASK-63 a newly loaded thread is a candidate whatever its times and the idle threads of the snapshot are a fallback (see "Retest with codex-cli 0.166.0"). The client fails closed: an unexpected frame or answer from a daemon that opened is code 3 (`codex daemon: …`) and sets no label (a daemon that cannot be opened at all, including one that refuses the handshake, counts as absent: the bind retries it and ends as code 5, see "Register"), and a thread it cannot single out is code 4 or 5. Only a failure during the snapshot of a daemon that did open, before the helper returns, reaches the launcher as an exit code; once the detached bind runs, failures go to `register.log` in the mail root. Run `zmx-peer-chat daemon check` after every Codex upgrade: it exits 1 when the installed codex-cli is not the tested one and 3 when the daemon does not answer as expected. A new version needs a box run of the register demonstrations before the launcher relies on it.
 3. **The pair works only after provisioning, and the Codex side needs most of it.** Installing the plugin gives Claude Code the hooks, the skill and `zmx-peer-chat` on its Bash `PATH`, so apart from the register call, which both sides need, the Claude side is self-contained. Three things marked `[prov]` are outside the plugin's reach:
    - Both sides: the launcher must call `zmx-peer-chat register` before it creates each `claude` and `codex` session. Without it the session has no labels, and sends refuse: an unregistered Claude gets `zmx session NAME is not registered with zmx-peer-chat`, a Claude whose Codex is unregistered gets `no codex session is paired with NAME; nothing was sent`, and an unregistered Codex gets `no zmx session is bound to this Codex thread (…)`.
    - Codex: `zmx-peer-chat` must be on the login shell's `PATH`, which the daemon snapshots for Codex's commands. Without it Codex got `zmx-peer-chat: command not found` (exit 127) on the box.
@@ -104,7 +104,7 @@ Claude's wait across a Happy mode switch
 
 ## Versions
 
-Every demonstration below "Box demonstrations" ran on 2026-10-20 with these versions, read from `--version` output or package files (never `happy --version`, which starts a session). The daemon client's `TESTED_CODEX_CLI` is now `0.172.0`: on 2026-11-24 every daemon call, a fresh start's bind, sends to an idle and a busy TUI and resumes worked with it (see "Retest with codex-cli 0.172.0"). It was `0.166.0` from 2026-11-03, when a resume did not bind until TASK-63 changed the thread pick (see "Retest with codex-cli 0.166.0").
+Every demonstration below "Box demonstrations" ran on 2026-10-20 with these versions, read from `--version` output or package files (never `happy --version`, which starts a session). The daemon client's `TESTED_CODEX_CLI` is now `0.179.0`: on 2026-12-20 every daemon call, a fresh start's bind, sends to an idle and a busy TUI and resumes worked with it (see "Retest with codex-cli 0.179.0"). It was `0.172.0` from 2026-11-24 (see "Retest with codex-cli 0.172.0"), and `0.166.0` from 2026-11-03, when a resume did not bind until TASK-63 changed the thread pick (see "Retest with codex-cli 0.166.0").
 
 | Tool | Version |
 |------|---------|
@@ -124,7 +124,7 @@ Every demonstration below "Box demonstrations" ran on 2026-10-20 with these vers
 | Path in `plugins/zmx-peer-chat/` | For | What it is |
 |-----------------------------------|-----|------------|
 | `bin/zmx-peer-chat` | both | The one command: register helper, router, mailbox, wait, daemon client. Python 3, stdlib only; the code is in `skills/zmx-peer-chat/scripts/zpc/`. |
-| `.claude-plugin/plugin.json` | Claude | Manifest, version `0.2.3`. Claude Code puts `bin/` on the Bash tool's `PATH`. |
+| `.claude-plugin/plugin.json` | Claude | Manifest, version `0.2.4`. Claude Code puts `bin/` on the Bash tool's `PATH`. |
 | `skills/zmx-peer-chat/SKILL.md` | Claude | How Claude receives, replies and refuses. |
 | `hooks/hooks.json` | Claude | `SessionStart`, `UserPromptSubmit`, `Stop` and `StopFailure` hooks that run `zmx-peer-chat hook-wait` with `asyncRewake`. |
 | `.codex-plugin/plugin.json` | Codex | Manifest: `"skills": "./codex-skills/"` and `"hooks": "./codex/hooks.json"`. |
@@ -165,7 +165,7 @@ The launcher runs it just before it creates the session with `zmx attach NAME <t
 3. For Codex it notes the time and snapshots the daemon's loaded thread ids, with the update time of each one whose `cwd` is the directory, and keeps that daemon connection open for the bind, so that it hears the `thread/started` notification of a TUI that starts after it. On a freshly booted box no daemon runs until the first Codex TUI starts one (`daemon_auto_start`), after the launcher has registered the session; when the daemon cannot be opened, no thread is loaded, so the helper keeps an empty snapshot instead of failing. An unexpected answer from a daemon that did open still fails closed (code 3).
 4. The bind waits for the session, then (Codex only) uses the kept connection, or without one opens the daemon, retrying every 0.4 seconds while none is reachable, then waits for the thread the new TUI opened in the directory: it names a candidate `zpc-<inc>` with `thread/name/set` and binds it once the session's footer shows that name, then sets all labels in one `zmx set`.
 
-The Codex thread pick, in `zpc/register.py`, starts from the session's command, `cmd=` in `zmx ls` as the launcher starts it. Read from the codex-cli 0.166.0 source (tag `rust-v0.166.0`), with the `--last` query as of 0.172.0 (tag `rust-v0.172.0`), each command has an exact signal:
+The Codex thread pick, in `zpc/register.py`, starts from the session's command, `cmd=` in `zmx ls` as the launcher starts it. Read from the codex-cli 0.166.0 source (tag `rust-v0.166.0`), with the `--last` query as of 0.172.0 (tag `rust-v0.172.0`), the same for the local daemon at 0.179.0 (tag `rust-v0.179.0`), each command has an exact signal:
 
 | Command | The thread the TUI shows | Missing when |
 |---------|--------------------------|--------------|
@@ -273,7 +273,7 @@ Codex loads a plugin's `hooks/hooks.json` unless the manifest's `hooks` names an
 1. Before `zmx attach NAME <tool>` creates a session, run `zmx-peer-chat register --role <tool> --session NAME --dir <dir>` (only for `claude` and `codex`), from any directory.
 2. A non-zero exit means no label will be set; the launcher may start the session anyway, and its sends then refuse.
 3. A registration that fails in the background (codes 3, 4 and 5) is logged to `register.log` in the mail root and leaves the session unlabelled. For a session that already runs — an agterm-server pane — run `register --adopt --role <role>` inside the pane instead of step 1, and export `ZPC_ZMX_EXTRA` (a command that selects the second folder, such as the `ZMX_DIR` wrapper above) wherever zmx-peer-chat commands must see that folder's sessions.
-4. Start one session per directory at a time; a second registration in the same directory while one binds exits 4. No other Codex TUI may start or resume a thread in that directory during the bind, which lasts up to `--timeout` (under two seconds with codex-cli 0.163.0; with 0.166.0 and the exact pick about 1.6 seconds for `codex` and for `codex resume --last`, the thread loaded or not; just over `FALLBACK_SECONDS`, 20, only when the thread is a still-loaded resume that the exact pick does not find: it has no signal, for another command or a `--last` query that returns no thread, or its answer is wrong both times it is asked; a fallback for a fresh start or an unloaded resume binds as soon as the thread loads); one that only runs a turn there is ignored, and a thread another TUI shows is never bound because the new session's footer does not show it. Such a thread can still be tried: a wrong exact pick names it at once, and once `FALLBACK_SECONDS` have passed any idle one may be named; it carries `zpc-<inc>` for up to `CONFIRM_SECONDS` before it gets its name back, and sends to that TUI refuse meanwhile.
+4. Start one session per directory at a time; a second registration in the same directory while one binds exits 4. No other Codex TUI may start or resume a thread in that directory during the bind, which lasts up to `--timeout` (under two seconds with codex-cli 0.163.0; with 0.166.0 and the exact pick about 1.6 seconds for `codex` and for `codex resume --last`, the thread loaded or not, and with 0.179.0 about 2.6 seconds; just over `FALLBACK_SECONDS`, 20, only when the thread is a still-loaded resume that the exact pick does not find: it has no signal, for another command or a `--last` query that returns no thread, or its answer is wrong both times it is asked; a fallback for a fresh start or an unloaded resume binds as soon as the thread loads); one that only runs a turn there is ignored, and a thread another TUI shows is never bound because the new session's footer does not show it. Such a thread can still be tried: a wrong exact pick names it at once, and once `FALLBACK_SECONDS` have passed any idle one may be named; it carries `zpc-<inc>` for up to `CONFIRM_SECONDS` before it gets its name back, and sends to that TUI refuse meanwhile.
 
 ## Box demonstrations
 
@@ -1112,3 +1112,263 @@ codex-cli 0.166.0
 ```
 
 The user's sessions were the same 11 before and after, compared by name, and were not touched, nor were the mail root's entries for other directories or the global codex install. `zpc-retest-codex`, `zpc-retest-codex2` and `zpc-retest-codex3` were killed during the run (see "Resume of a loaded thread" and "The `--last` query of 0.172.0"). The test thread's transcript and the `register.log` lines were left in place.
+
+## Retest with codex-cli 0.179.0
+
+TASK-85 retested the daemon client on 2026-12-20, before the box's codex-cli moves from 0.172.0 to 0.179.0. The box's app-server daemon had updated itself again: `~/.codex/packages/app-server-daemon/releases/` held 0.178.0 and 0.179.0, and the running daemon processes were the 0.179.0 ones, now with a `codex-code-mode-host` process beside the two of 0.172.0, while the CLI on PATH was still 0.172.0. The setup was the one of the 0.172.0 retest: codex-cli 0.179.0 in the scratch npm prefix `~/zpc-retest/codex`, first on PATH for the probes only, so the login shell's `codex` function ran it too; the working tree, with `TESTED_CODEX_CLI = "0.179.0"`, copied to `~/zpc-retest/copy` with `tar` over ssh, `Z` below being its `bin/zmx-peer-chat`, not the box's installed plugin (0.2.0); and the same throwaways `probe.py`, `run`, `loaded.py` and `latest.py`. `<thread-r>` is the test thread's UUID and `<pair-id>` the pair id of `~/zpc-retest/fresh`. Every command ran from the Mac as `ssh <box> 'bash -l'` with a script on stdin; the TUIs were started with the proxy variables the `codex` function sets, as the launcher starts them. `<a usage-limit notice>` stands for a status line the 0.179.0 TUI shows above the composer with the account's remaining usage.
+
+With the user's OK, these throwaway sessions were used: `zpc-retest-claude`, a plain shell labelled as the Claude side so that `send --to codex` had a sender; `zpc-retest-codex`, a Codex TUI started with `codex` in `~/zpc-retest/fresh`, a new directory without Codex history; `zpc-retest-codex2` and `zpc-retest-codex3`, which resumed its thread with `codex resume --last` and `codex resume <thread-r>` while the daemon still had it loaded; and `zpc-retest-codex4`, which resumed it with `--last` once the daemon had unloaded it. No Claude was started. Nothing was typed into any of the user's panes; the Codex TUIs got only the `codex queue` turns below.
+
+### Version and daemon
+
+```text
+$ ls ~/.codex/packages/app-server-daemon/releases/
+0.178.0-x86_64-unknown-linux-musl
+0.179.0-x86_64-unknown-linux-musl
+$ ps -eo args | grep -E 'app-server|code-mode-host'
+<home>/.codex/packages/app-server-daemon/releases/0.179.0-x86_64-unknown-linux-musl/bin/codex-code-mode-host --listen grpc+stdio://
+<home>/.codex/packages/app-server-daemon/releases/0.179.0-x86_64-unknown-linux-musl/bin/codex app-server --listen unix:// --analytics-default-enabled --managed-daemon
+<home>/.codex/packages/app-server-daemon/releases/0.179.0-x86_64-unknown-linux-musl/bin/codex app-server daemon pid-update-loop
+$ codex --version   # the installed CLI
+codex-cli 0.172.0
+$ Z daemon check
+codex-cli 0.172.0 (tested with codex-cli 0.179.0); daemon ok, 9 loaded thread(s); protocol 1
+exit 1
+$ npm view @openai/codex@0.179.0 version
+0.179.0
+$ npm install --prefix ~/zpc-retest/codex @openai/codex@0.179.0 --no-audit --no-fund
+added 2 packages in 18s
+$ export PATH=~/zpc-retest/codex/node_modules/.bin:$PATH
+$ codex --version
+codex-cli 0.179.0
+$ Z daemon check
+codex-cli 0.179.0 (tested with codex-cli 0.179.0); daemon ok, 9 loaded thread(s); protocol 1
+exit 0
+$ python3 -u probe.py
+thread/loaded/list: 9 id(s), nextCursor=None
+threads outside the scratch directory: 9
+```
+
+`thread/loaded/list` still answers `data` and `nextCursor`. The installed 0.172.0 CLI fails the check against the new pin, as it should; the provisioning repo's daemon check passes once its codex pin is 0.179.0 too. Before the pin moved, the installed plugin's own check already passed against the 0.179.0 daemon from the 0.172.0 CLI (`daemon ok, 9 loaded thread(s); protocol 1`, exit 0).
+
+### Register, `thread/name/set` and the footer
+
+```text
+14:55:15 $ run zpc-retest-codex ~/zpc-retest/fresh codex
+register: labelling zpc-retest-codex in the background (log: register.log)
+exit 0
+label after 2.64 s
+$ zmx ls | grep zpc-retest-codex | cut -f1,6
+  name=zpc-retest-codex	cmd=codex
+$ zmx get zpc-retest-codex
+zpc.inc=853c06ae zpc.pair=<pair-id> zpc.proto=1 zpc.role=codex zpc.thread=<thread-r>
+$ tail -1 register.log
+2026-12-20T14:55:17 zpc-retest-codex: labelled zpc.inc=853c06ae zpc.pair=<pair-id> zpc.proto=1 zpc.role=codex zpc.thread=<thread-r>
+$ python3 -u probe.py
+thread/loaded/list: 10 id(s), nextCursor=None
+thread/read: {"id": "<thread-r>", "name": "zpc-853c06ae", "cwd": "<home>/zpc-retest/fresh", "status": {"type": "idle"}, "createdAt": 1797767717, "updatedAt": 1797767717}
+threads outside the scratch directory: 9
+$ ps -eo args | grep zpc-retest/codex/node_modules
+<home>/zpc-retest/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex
+$ zmx history zpc-retest-codex | grep -v '^\s*$' | tail -5
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+› Ask Codex to do anything
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  GPT-6.2-Sol high · ~/zpc-retest/fresh · zpc-853c06ae
+  ← for agents · ? for shortcuts                                                              ⚠ 2 warnings · f2 to view
+```
+
+The TUI ran the scratch 0.179.0 binary. The bind took the thread of its `thread/started` notification 2.64 seconds after the register call, a second later than with 0.172.0, and the footer shows the name `thread/name/set` gave it. The 0.179.0 composer is framed by two rule lines, which count as non-empty lines, so the name line sits second from the bottom and the footer rule's last six non-empty lines still hold it; every send below passed that check. `thread/read` has the same fields. `createdAt` read 14:55:17, the bind's time, and stayed there after the turns below, while `updatedAt` moved to the last turn (`1797767796`, 14:56:36).
+
+### `codex queue` to an idle and a busy TUI
+
+```text
+$ zmx set zpc-retest-claude zpc.pair=<pair-id> zpc.role=claude zpc.inc=feedface zpc.proto=1
+$ Z status --session zpc-retest-claude
+session: zpc-retest-claude
+  zpc.inc=feedface
+  zpc.pair=<pair-id>
+  zpc.proto=1
+  zpc.role=claude
+peer: zpc-retest-codex (codex)
+waiting: no
+exit 0
+14:55:42 $ Z send --to codex --stdin --session zpc-retest-claude <<'MSG'
+zmx-peer-chat retest R1 (idle TUI). Reply with the single word PONG-IDLE and nothing else. Run no command and send no reply through any skill.
+MSG
+queued
+exit 0
+```
+
+The idle TUI showed the message as a new turn and answered `• PONG-IDLE` (`Worked for 1s`). Then R2a, and six seconds later, while it ran, R2b:
+
+```text
+14:56:10 $ Z send --to codex --stdin --session zpc-retest-claude <<'MSG'
+zmx-peer-chat retest R2a: run the shell command sleep 20, then reply with the single word DONE-A. Send no reply through any skill.
+MSG
+queued
+exit 0
+$ zmx history zpc-retest-codex | grep -v '^\s*$' | grep -v '^─*$' | tail -4   # six seconds later
+                                                                     <a usage-limit notice>
+› Ask Codex to do anything
+  GPT-6.2-Sol high · ~/zpc-retest/fresh · zpc-853c06ae
+  ← for agents · ? for shortcuts                                                              ⚠ 2 warnings · f2 to view
+$ Z send --to codex --stdin --session zpc-retest-claude <<'MSG'
+zmx-peer-chat retest R2b (sent while busy). Reply with the single word PONG-BUSY and nothing else. Run no command.
+MSG
+queued
+exit 0
+```
+
+The capture six seconds in, filtered as above, shows the usage-limit notice where the 0.172.0 one showed the `Working` line, so it shows only that the footer kept the thread name during the turn. That R2b arrived while the TUI was busy rests on the timing: R2a was sent at 14:56:10 and its turn ran 23 seconds, and R2b was sent six seconds in. The running turn was not interrupted, and R2b ran as the next turn; 0.179.0 folds the turn's command into one `▸ Worked for 23s` line:
+
+```text
+› Chat from Claude: zmx-peer-chat retest R2a: run the shell command sleep 20, then reply with the single word DONE-A.
+  Send no reply through any skill.
+▸ Worked for 23s • 2:56 PM
+• DONE-A
+› Chat from Claude: zmx-peer-chat retest R2b (sent while busy). Reply with the single word PONG-BUSY and nothing else.
+  Run no command.
+• PONG-BUSY
+  Worked for 2s • 2:56 PM
+```
+
+### The plugin listing the provisioning reads
+
+The provisioning repo runs the codex binary itself, without the login shell's proxy wrapper, and parses the `Marketplace` headers and the `installed` rows of its standard output.
+
+```text
+$ timeout 200 codex plugin list > plugins179.txt 2> plugins179.err   # the 0.179.0 binary, no proxy
+exit 0 in 0 s; stderr lines: 54
+$ head -1 plugins179.err
+Warning: failed to list remote marketplace plugins: remote plugin catalog request to https://chatgpt.com/backend-api/ps/plugins/installed?scope=GLOBAL&limit=200 failed with status 403 Forbidden: <an HTML error page>
+$ cat plugins179.txt
+Marketplace `dddpaul-claude-skills`
+<home>/.codex/.tmp/marketplaces/dddpaul-claude-skills/.agents/plugins/marketplace.json
+
+PLUGIN                               STATUS              VERSION  SOURCE
+zmx-peer-chat@dddpaul-claude-skills  installed, enabled  0.2.0    <home>/.codex/.tmp/marketplaces/dddpaul-claude-skills/plugins/zmx-peer-chat
+agent-chat@dddpaul-claude-skills     installed, enabled  0.6.0    <home>/.codex/.tmp/marketplaces/dddpaul-claude-skills/plugins/agent-chat
+$ timeout 200 <the installed 0.172.0 binary> plugin list > plugins172.txt 2> plugins172.err
+exit 0 in 0 s; stderr lines: 54
+$ cmp plugins172.txt plugins179.txt && echo identical
+identical
+$ Z daemon skills --cwd ~/zpc-retest/fresh > skills.txt
+exit 0
+$ wc -l < skills.txt
+41
+$ grep -e zmx-peer-chat -e agent-chat skills.txt
+agent-chat:agent-chat
+zmx-peer-chat:zmx-peer-chat
+```
+
+Both binaries print the same six lines, in the columns of 0.163.0's listing, and the same 403 warning from the remote catalog on standard error, so nothing the provisioning parses changed.
+
+### Resume of a loaded thread
+
+`zpc-retest-codex` was killed with its thread idle, and the thread was resumed at once, while the daemon still had it loaded: with `--last` in `~/zpc-retest/fresh`, whose one interactive rollout is `<thread-r>`, then by its id. No turn ran.
+
+```text
+14:57:24 $ zmx kill zpc-retest-codex
+killed session zpc-retest-codex
+$ python3 -u probe.py
+thread/loaded/list: 10 id(s), nextCursor=None
+thread/read: {"id": "<thread-r>", "name": "zpc-853c06ae", "cwd": "<home>/zpc-retest/fresh", "status": {"type": "idle"}, "createdAt": 1797767717, "updatedAt": 1797767796}
+threads outside the scratch directory: 9
+$ run zpc-retest-codex2 ~/zpc-retest/fresh codex resume --last
+register: labelling zpc-retest-codex2 in the background (log: register.log)
+exit 0
+label after 2.64 s
+$ zmx ls | grep zpc-retest-codex2 | cut -f1,6
+  name=zpc-retest-codex2	cmd=codex resume --last
+$ zmx get zpc-retest-codex2
+zpc.inc=2baf6b90 zpc.pair=<pair-id> zpc.proto=1 zpc.role=codex zpc.thread=<thread-r>
+$ tail -1 register.log
+2026-12-20T14:57:26 zpc-retest-codex2: labelled zpc.inc=2baf6b90 zpc.pair=<pair-id> zpc.proto=1 zpc.role=codex zpc.thread=<thread-r>
+$ python3 -u probe.py
+thread/loaded/list: 10 id(s), nextCursor=None
+thread/read: {"id": "<thread-r>", "name": "zpc-2baf6b90", "cwd": "<home>/zpc-retest/fresh", "status": {"type": "idle"}, "createdAt": 1797767717, "updatedAt": 1797767796}
+threads outside the scratch directory: 9
+$ zmx history zpc-retest-codex2 | grep -v '^\s*$' | tail -2 | head -1
+  GPT-6.2-Sol high · ~/zpc-retest/fresh · zpc-2baf6b90
+$ zmx kill zpc-retest-codex2
+killed session zpc-retest-codex2
+$ run zpc-retest-codex3 ~/zpc-retest/fresh codex resume <thread-r>
+register: labelling zpc-retest-codex3 in the background (log: register.log)
+exit 0
+label after 2.64 s
+$ zmx ls | grep zpc-retest-codex3 | cut -f1,6
+  name=zpc-retest-codex3	cmd=codex resume <thread-r>
+$ zmx get zpc-retest-codex3
+zpc.inc=2bb535c7 zpc.pair=<pair-id> zpc.proto=1 zpc.role=codex zpc.thread=<thread-r>
+$ tail -1 register.log
+2026-12-20T14:57:31 zpc-retest-codex3: labelled zpc.inc=2bb535c7 zpc.pair=<pair-id> zpc.proto=1 zpc.role=codex zpc.thread=<thread-r>
+$ python3 -u probe.py
+thread/loaded/list: 10 id(s), nextCursor=None
+thread/read: {"id": "<thread-r>", "name": "zpc-2bb535c7", "cwd": "<home>/zpc-retest/fresh", "status": {"type": "idle"}, "createdAt": 1797767717, "updatedAt": 1797767796}
+threads outside the scratch directory: 9
+$ zmx history zpc-retest-codex3 | grep -v '^\s*$' | tail -2 | head -1
+  GPT-6.2-Sol high · ~/zpc-retest/fresh · zpc-2bb535c7
+```
+
+Both resumes bound the resumed thread through the exact pick, 2.64 seconds after the register call, and the footer showed the new name. As with 0.172.0, a resume moved neither of the thread's times: `updatedAt` stayed at the last turn.
+
+### The `--last` query of 0.179.0
+
+The source at `rust-v0.179.0` was compared with `rust-v0.172.0`. In `codex-rs/tui/src/lib.rs`, `latest_session_lookup_params`, `resume_source_kinds` and `session_target_from_app_server_thread` are unchanged, and so are, in `codex-rs/app-server-protocol/src/protocol/v2/thread.rs`, `ThreadListParams`, `ThreadSourceKind`, `ThreadSortKey` and `ThreadListCwdFilter`. The caller of the lookup changed: it sends the params through a new `discover_threads` (`codex-rs/tui/src/app_server_session/thread_list.rs`) instead of `thread_list`, and `discover_threads` sets `originators` to `["codex_cloud", "codex_work_cca"]` only when the TUI talks to a hosted cloud backend (`AppServerRequestHandle::Cloud`), and to None otherwise, before it calls the same `thread_list`. `ThreadListParams` documents that "the local app-server rejects a nonempty list". The box's TUIs talk to the local daemon, so their `--last` query is the one of 0.172.0, and `latest_params` stays as it is; `test_latest_params_are_the_tuis_resume_last_query` still pins it. The daemon unloaded the test thread within about two minutes of the kill of `zpc-retest-codex3` (14:57:56): `loaded.py`, polled every two minutes, found it unloaded at 14:59:59.
+
+```text
+15:00:09 $ python3 loaded.py <thread-r>; echo "exit $?"
+exit 1
+$ python3 -u latest.py ~/zpc-retest/fresh
+<thread-r>
+$ python3 -u probe.py
+thread/loaded/list: 9 id(s), nextCursor=None
+threads outside the scratch directory: 9
+$ run zpc-retest-codex4 ~/zpc-retest/fresh codex resume --last
+register: labelling zpc-retest-codex4 in the background (log: register.log)
+exit 0
+label after 2.64 s
+$ zmx ls | grep zpc-retest-codex4 | cut -f1,6
+  name=zpc-retest-codex4	cmd=codex resume --last
+$ zmx get zpc-retest-codex4
+zpc.inc=234ed6a6 zpc.pair=<pair-id> zpc.proto=1 zpc.role=codex zpc.thread=<thread-r>
+$ tail -1 register.log
+2026-12-20T15:00:11 zpc-retest-codex4: labelled zpc.inc=234ed6a6 zpc.pair=<pair-id> zpc.proto=1 zpc.role=codex zpc.thread=<thread-r>
+$ python3 -u probe.py
+thread/loaded/list: 10 id(s), nextCursor=None
+thread/read: {"id": "<thread-r>", "name": "zpc-234ed6a6", "cwd": "<home>/zpc-retest/fresh", "status": {"type": "idle"}, "createdAt": 1797767717, "updatedAt": 1797767796}
+threads outside the scratch directory: 9
+$ zmx history zpc-retest-codex4 | grep -v '^\s*$' | tail -2 | head -1
+  GPT-6.2-Sol high · ~/zpc-retest/fresh · zpc-234ed6a6
+```
+
+The daemon accepted the query and answered the test thread, and the resume of the unloaded thread bound through the exact pick 2.64 seconds after the register call, with the new name in the footer.
+
+### Sessions before and after the 0.179.0 retest
+
+```text
+14:54:33 $ zmx ls | cut -f1 | sort > sessions-before.txt; wc -l < sessions-before.txt   # the user's sessions only
+6
+$ zmx ls | cut -f1 | grep -c zpc-retest
+0
+15:00:42 $ zmx ls | cut -f1 | grep zpc-retest
+  name=zpc-retest-claude
+  name=zpc-retest-codex4
+$ zmx kill zpc-retest-codex4
+killed session zpc-retest-codex4
+$ zmx kill zpc-retest-claude
+killed session zpc-retest-claude
+$ rm -r ~/zpc-retest   # the scratch codex prefix, the copy and the probes
+$ rm -r /tmp/zmx-peer-chat-<uid>/<pair-id>; rm -f /tmp/zmx-peer-chat-<uid>/register-<hash>.lock
+15:00:42 $ zmx ls | cut -f1 | sort > sessions-after.txt; wc -l < sessions-after.txt
+6
+$ cmp sessions-before.txt sessions-after.txt && echo unchanged
+unchanged
+$ zmx ls | grep -c zpc-retest
+0
+$ codex --version
+codex-cli 0.172.0
+```
+
+The user's sessions were the same 6 before and after, compared by name, and were not touched, nor were the mail root's entries for other directories or the global codex install. `zpc-retest-codex`, `zpc-retest-codex2` and `zpc-retest-codex3` were killed during the run (see "Resume of a loaded thread" and "The `--last` query of 0.179.0"). The test thread's transcript and the `register.log` lines were left in place.

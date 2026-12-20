@@ -135,7 +135,9 @@ def test_started_threads_refuses_an_unexpected_notification(params: Any) -> None
 
 def test_latest_params_are_the_tuis_resume_last_query() -> None:
     # Pinned to latest_session_lookup_params in codex-rs/tui/src/lib.rs at
-    # rust-v0.172.0, as a resume calls it: currentAccountOnly true, limit 1,
+    # rust-v0.172.0, unchanged at rust-v0.179.0 (whose discover_threads sets
+    # originators only for a hosted cloud backend, never for the local
+    # daemon), as a resume calls it: currentAccountOnly true, limit 1,
     # sortKey updated_at (ThreadSortKey is snake_case), every model provider
     # (an empty list), resume_source_kinds(false) = cli and vscode, archived
     # false, the cwd filter, and useStateDbOnly true then false (serde leaves
