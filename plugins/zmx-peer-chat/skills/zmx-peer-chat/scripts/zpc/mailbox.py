@@ -1,13 +1,17 @@
-"""Claude's mailbox: Codex's messages wait here until Claude's background wait takes them.
+"""The mailboxes: a peer's messages wait here until the receiver's wait takes them.
 
-Layout under the mail root (private to the login uid)::
+Claude and opencode each receive through a mailbox of their own; Codex
+receives through ``codex queue`` instead. Layout under the mail root (private
+to the login uid), with ``<box>`` standing for ``<root>/<pair>`` (Claude's)
+or ``<root>/<pair>/opencode`` (opencode's)::
 
-    <root>/<pair>/inbox/<ns>-<pid>-<rand>.msg   one JSON message, written atomically
-    <root>/<pair>/quarantine/                   mail that was not delivered, kept
-    <root>/<pair>/waiter                        heartbeat of the running wait (owner and wait pids)
-    <root>/<pair>/waiter.lock                   held by the one running wait
-    <root>/<pair>/collect.lock                  held while a collect takes the inbox
-    <root>/outbox/<name>                        a message file Codex fills before a send
+    <box>/inbox/<ns>-<pid>-<rand>.msg   one JSON message, written atomically
+    <box>/quarantine/                   mail that was not delivered, kept
+    <box>/waiter                        heartbeat of the running wait (owner and wait pids)
+    <box>/waiter.lock                   held by the one running wait
+    <box>/collect.lock                  held while a collect takes the inbox
+    <root>/outbox/<name>                a message file Codex fills before a send
+    <root>/opencode-sessions/<id>       an opencode session's record (opencode.py)
 """
 
 from __future__ import annotations
@@ -22,7 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .common import PROTO, ZpcError, check_token
+from .common import MAILBOX_ROLES, PROTO, ZpcError, check_token
 from .procs import pid_alive
 
 ROOT_ENV = "ZPC_MAIL_DIR"
@@ -62,6 +66,10 @@ class Collected:
         notes = [f"zmx-peer-chat: quarantined {q}" for q in self.quarantined]
         return "\n\n".join(self.messages + (["\n".join(notes)] if notes else []))
 
+    def as_dict(self) -> dict[str, list[str]]:
+        """The messages and the quarantine notes, for ``wait --json``."""
+        return {"messages": list(self.messages), "quarantined": list(self.quarantined)}
+
 
 @dataclass
 class WaitResult:
@@ -72,16 +80,20 @@ class WaitResult:
 
 
 class Mailbox:
-    """The mailbox of one pair's Claude side."""
+    """The mailbox of one pair's Claude side, or of its opencode side."""
 
-    def __init__(self, root: Path, pair: str) -> None:
+    def __init__(self, root: Path, pair: str, role: str = "claude") -> None:
         self.pair = check_token(pair, "pair id")
-        self.dir = _private_dir(root / pair)
+        if role not in MAILBOX_ROLES:
+            raise ZpcError(f"the {role} side has no mailbox", 2)
+        self.role = role
+        base = _private_dir(root / pair)
+        self.dir = base if role == "claude" else _private_dir(base / role)
         self.inbox = _private_dir(self.dir / "inbox")
         self.quarantine = _private_dir(self.dir / "quarantine")
 
     def deliver(self, text: str, sender: str, to_inc: str) -> Path:
-        """Queue ``text`` for the Claude incarnation ``to_inc``; return the file."""
+        """Queue ``text`` for the receiver's incarnation ``to_inc``; return the file."""
         body = {
             "proto": PROTO,
             "pair": self.pair,
@@ -186,7 +198,7 @@ class Mailbox:
     ) -> WaitResult:
         """Wait up to ``seconds`` for mail while ``owner`` lives.
 
-        Only one wait runs per pair: a second one returns ``busy`` at once.
+        Only one wait runs per mailbox: a second one returns ``busy`` at once.
         The mail stays in the inbox when the owner exits first.
         """
         with open(self.dir / "waiter.lock", "a") as lock:

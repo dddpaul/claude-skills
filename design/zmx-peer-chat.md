@@ -1,12 +1,14 @@
 # zmx peer chat: contract and box demonstrations
 
-The `zmx-peer-chat` plugin lets a Claude Code session and a Codex session on the same Linux box, each in its own zmx session started by the box launcher, send each other messages without agterm and without any connection to the Mac. This document is the contract the box's provisioning implements against (labels, the register helper's CLI and exit codes, the protocol version, the mailbox layout, the PATH and rules the Codex side needs) and the record of the TASK-51 demonstrations on the box. The transport choices come from the spike in [[zmx-peer-chat-spike]].
+The `zmx-peer-chat` plugin lets a Claude Code session, a Codex session and, since 0.3.0, an opencode session in the same directory on the same Linux box, each in its own zmx session started by the box launcher, send each other messages without agterm and without any connection to the Mac. This document is the contract the box's provisioning implements against (labels, the register helper's CLI and exit codes, the protocol version, the mailbox layout, the PATH and rules the Codex side needs, what opencode's side installs) and the record of the TASK-51 demonstrations on the box. How opencode joins, and why, is in [[zmx-peer-chat-opencode]]. The transport choices come from the spike in [[zmx-peer-chat-spike]].
 
 Placeholders: `<box>` is the ssh alias, `<home>` the box user's home, `<uid>` its uid, `<pair-id>` a pair id (a hash of a directory path), `<thread-1>`, `<thread-2>`, … Codex thread UUIDs.
 
 ## Architecture
 
 Everything runs on the box under one login uid. The launcher starts each agent in its own zmx session and, just before that, calls the plugin's register helper, which labels the session; two sessions with the same pair id and different roles are a pair. Claude sends with `codex queue`, which the shared Codex app-server daemon runs as the next turn of the bound thread. Codex sends into Claude's private mailbox, where a wait that Claude's plugin hooks keep running in every `claude` process picks the mail up and wakes Claude.
+
+Since 0.3.0 an opencode session may join: the sessions with the same pair id, at most one per role, are a group. opencode receives through a mailbox of its own (`P/opencode/`, the same layout as Claude's), which the TUI half of its plugin waits on, and sends with its plugin's `zmx_peer_chat` tool; Claude and Codex send to it with `send --to opencode`. The diagrams below show the Claude and Codex pair; the opencode side is in "opencode side" under "Contract", and its design in [[zmx-peer-chat-opencode]].
 
 The first diagram shows the pieces, the second the flows. `NAME` is a session's zmx name (the launcher's `-n NAME`, by default `<basename of dir>-<tool>`), `<dir>` the session directory, `P` the pair id, `I1` and `I2` the incarnations, `T` the Codex thread UUID, and `.` in a footer stands for the TUI's middle dot `·`. `[prov]` marks what the provisioning repo sets up, and `(!n)` points at known risk n below.
 
@@ -34,12 +36,12 @@ The first diagram shows the pieces, the second the flows. `NAME` is a session's 
 | |   P/quarantine/   P/waiter (heartbeat)   |        | runs Codex's shell commands with         | |
 | |   P/waiter.lock   P/collect.lock         |        |   login-shell PATH + link [prov] (!3)    | |
 | |   outbox/<name>   register.log           |        |   CODEX_THREAD_ID=T, in the sandbox;     | |
-| |                                          |        |   rules [prov] free 3 commands (!3)      | |
+| |                                          |        |   rules [prov] free 4 commands (!3)      | |
 | +------------------------------------------+        +------------------------------------------+ |
 |                                                                                                  |
 | zmx-peer-chat = the plugin's bin/, stdlib Python: register, send, prepare-message,               |
 |   status, hook-wait, wait, waiting, collect, daemon check|skills                                 |
-| box launcher [prov]: agent <dir> claude|codex -n NAME -> register, then zmx attach (!3)          |
+| box launcher [prov]: agent <dir> claude|codex|opencode -n NAME -> register, then zmx attach (!3) |
 |                                                                                                  |
 | [prov] set up by the provisioning repo, not by the plugin     (!n) known risk n, see below       |
 +--------------------------------------------------------------------------------------------------+
@@ -97,10 +99,11 @@ Claude's wait across a Happy mode switch
 
 1. **Sends to Codex read the Codex TUI's screen.** TASK-51's probes found no daemon call that tells which thread a TUI shows, so before every `codex queue` the router reads the Codex session's screen with `zmx history` and requires the footer to end with `· zpc-<inc>`. A Codex release that changes the footer, or a dialog over it, makes every send to Codex refuse with exit 1 and `nothing was queued`; it never starts a turn on a thread the TUI does not show. After a Codex upgrade, try one send on a live pair.
 2. **Registration uses an undocumented Codex API.** The register helper reaches the daemon through `codex app-server proxy` and calls `thread/loaded/list`, `thread/read`, `thread/name/set` and `thread/list` and reads the `thread/started` notification, internal JSON-RPC methods of codex-cli; its exact pick copies the TUI's `codex resume --last` query of codex-cli 0.172.0 (`latest_session_lookup_params` in `codex-rs/tui/src/lib.rs`, which changed in 0.172.0 and is the same for the local daemon in 0.179.0, see "Retest with codex-cli 0.172.0" and "Retest with codex-cli 0.179.0"), and its fallback pick relies on how codex-cli sets `createdAt` and `updatedAt`, which changed in 0.166.0: a resume no longer moves `updatedAt`, whether the daemon had the thread loaded or not, so since TASK-63 a newly loaded thread is a candidate whatever its times and the idle threads of the snapshot are a fallback (see "Retest with codex-cli 0.166.0"). The client fails closed: an unexpected frame or answer from a daemon that opened is code 3 (`codex daemon: …`) and sets no label (a daemon that cannot be opened at all, including one that refuses the handshake, counts as absent: the bind retries it and ends as code 5, see "Register"), and a thread it cannot single out is code 4 or 5. Only a failure during the snapshot of a daemon that did open, before the helper returns, reaches the launcher as an exit code; once the detached bind runs, failures go to `register.log` in the mail root. Run `zmx-peer-chat daemon check` after every Codex upgrade: it exits 1 when the installed codex-cli is not the tested one and 3 when the daemon does not answer as expected. A new version needs a box run of the register demonstrations before the launcher relies on it.
-3. **The pair works only after provisioning, and the Codex side needs most of it.** Installing the plugin gives Claude Code the hooks, the skill and `zmx-peer-chat` on its Bash `PATH`, so apart from the register call, which both sides need, the Claude side is self-contained. Three things marked `[prov]` are outside the plugin's reach:
-   - Both sides: the launcher must call `zmx-peer-chat register` before it creates each `claude` and `codex` session. Without it the session has no labels, and sends refuse: an unregistered Claude gets `zmx session NAME is not registered with zmx-peer-chat`, a Claude whose Codex is unregistered gets `no codex session is paired with NAME; nothing was sent`, and an unregistered Codex gets `no zmx session is bound to this Codex thread (…)`.
+3. **The pair works only after provisioning, and the Codex side needs most of it.** Installing the plugin gives Claude Code the hooks, the skill and `zmx-peer-chat` on its Bash `PATH`, so apart from the register call, which both sides need, the Claude side is self-contained. Four things marked `[prov]` are outside the plugin's reach:
+   - All sides: the launcher must call `zmx-peer-chat register` before it creates each `claude`, `codex` and `opencode` session, one session per directory at a time (or `register --adopt` in a pane that already runs). Without it the session has no labels, and sends refuse: an unregistered Claude gets `zmx session NAME is not registered with zmx-peer-chat`, a Claude whose Codex is unregistered gets `no codex session is paired with NAME; nothing was sent`, and an unregistered Codex gets `no zmx session is bound to this Codex thread (…)`. An unregistered opencode gets no mail (its plugin's wait keeps failing and retrying), and its `zmx_peer_chat` tool refuses with `no zmx session shows this opencode session`.
    - Codex: `zmx-peer-chat` must be on the login shell's `PATH`, which the daemon snapshots for Codex's commands. Without it Codex got `zmx-peer-chat: command not found` (exit 127) on the box.
-   - Codex: the lines of `codex/rules/zmx-peer-chat.rules` must be in `~/.codex/rules/`. They let exactly three commands run outside Codex's sandbox: `zmx-peer-chat status`, `prepare-message` and `send --to claude --message-file`. Without them those commands run inside it, where `status` failed on the box with `zmx ls failed: error: ReadOnlyFileSystem`; any other form, such as `send --to claude --stdin`, stays inside it even with the rules.
+   - opencode: both halves of the plugin must be installed, and the shared service restarted (`opencode service restart`) after the server half is installed or changed. Without the TUI half senders see `queued` and the mail waits in opencode's mailbox; without the server half, or with a service started before it, opencode has no `zmx_peer_chat` tool.
+   - Codex: the lines of `codex/rules/zmx-peer-chat.rules` must be in `~/.codex/rules/`. They let exactly four commands run outside Codex's sandbox: `zmx-peer-chat status`, `prepare-message`, `send --to claude --message-file` and `send --to opencode --message-file`. Without them those commands run inside it, where `status` failed on the box with `zmx ls failed: error: ReadOnlyFileSystem`; any other form, such as `send --to claude --stdin`, stays inside it even with the rules.
 
 ## Versions
 
@@ -117,6 +120,8 @@ Every demonstration below "Box demonstrations" ran on 2026-10-20 with these vers
 
 `zmx-peer-chat daemon check` prints the installed codex-cli version next to the tested one and exits 1 when they differ, so the provisioning repo can smoke-test the daemon client after a Codex upgrade.
 
+opencode's side is tested with opencode `2.5.1` (`TESTED_OPENCODE` in `zpc/common.py`). Nothing checks that version at run time: on an opencode whose plugin API changed, the plugin's halves fail to load, senders see `queued` instead of `delivered`, and opencode has no `zmx_peer_chat` tool. opencode 1.x is not supported.
+
 ## Contract
 
 ### What the plugin ships
@@ -124,13 +129,17 @@ Every demonstration below "Box demonstrations" ran on 2026-10-20 with these vers
 | Path in `plugins/zmx-peer-chat/` | For | What it is |
 |-----------------------------------|-----|------------|
 | `bin/zmx-peer-chat` | both | The one command: register helper, router, mailbox, wait, daemon client. Python 3, stdlib only; the code is in `skills/zmx-peer-chat/scripts/zpc/`. |
-| `.claude-plugin/plugin.json` | Claude | Manifest, version `0.2.5`. Claude Code puts `bin/` on the Bash tool's `PATH`. |
+| `.claude-plugin/plugin.json` | Claude | Manifest, version `0.3.0`. Claude Code puts `bin/` on the Bash tool's `PATH`. |
 | `skills/zmx-peer-chat/SKILL.md` | Claude | How Claude receives, replies and refuses. |
 | `hooks/hooks.json` | Claude | `SessionStart`, `UserPromptSubmit`, `Stop` and `StopFailure` hooks that run `zmx-peer-chat hook-wait` with `asyncRewake`. |
 | `.codex-plugin/plugin.json` | Codex | Manifest: `"skills": "./codex-skills/"` and `"hooks": "./codex/hooks.json"`. |
 | `codex-skills/zmx-peer-chat/SKILL.md` | Codex | How Codex sends through file-backed messages and receives queued turns. |
 | `codex/hooks.json` | Codex | An empty hooks file, so Codex does not load the Claude hooks (see "Codex side"). |
 | `codex/rules/zmx-peer-chat.rules` | Codex | Example `prefix_rule` lines for `~/.codex/rules/`. |
+| `opencode/zmx-peer-chat-tui.js` | opencode | The TUI half, an opencode 2.x TUI plugin: waits on opencode's mailbox and posts each message into the session on screen; writes the session records. |
+| `opencode/zmx-peer-chat.js` | opencode | The server half, an opencode 2.x server plugin: the `zmx_peer_chat` tool, which sends. |
+| `opencode/skills/zmx-peer-chat/SKILL.md` | opencode | How opencode receives, replies and refuses. |
+| `opencode/tests/zmx-peer-chat.test.mjs` | tests | Node tests of both halves, with a fake opencode context; pytest runs them when `node` is installed. |
 
 The repo root carries the Claude catalog (`.claude-plugin/marketplace.json`) and a Codex catalog (`.agents/plugins/marketplace.json`) that lists only this plugin.
 
@@ -140,23 +149,25 @@ The register helper sets these zmx labels on a new session in one `zmx set`, aft
 
 | Key | Value | Set for |
 |-----|-------|---------|
-| `zpc.pair` | `d` + the first 16 hex digits of the SHA-256 of the session directory's canonical full path, or the `--pair` value | both |
-| `zpc.role` | `claude` or `codex` | both |
-| `zpc.inc` | 8 random hex digits, new for every session (the incarnation) | both |
-| `zpc.proto` | the protocol version, `1` | both |
+| `zpc.pair` | `d` + the first 16 hex digits of the SHA-256 of the session directory's canonical full path, or the `--pair` value | all |
+| `zpc.role` | `claude`, `codex` or `opencode` | all |
+| `zpc.inc` | 8 random hex digits, new for every session (the incarnation) | all |
+| `zpc.proto` | the protocol version, `1` | all |
 | `zpc.thread` | the Codex thread UUID the new TUI opened | Codex |
 
-A peer is the one other session with the same `zpc.pair` and the other `zpc.role`. Zero or several such sessions refuse; nothing picks the first.
+A group is the sessions with the same `zpc.pair`: at most one per role. `send --to ROLE` takes the one other session of the group with that `zpc.role`; zero or several such sessions refuse, and nothing picks the first. A session cannot send to its own role.
 
 ### Protocol version
 
-`PROTO = "1"` in `zpc/common.py`. It is bumped on any incompatible change to the labels or to the message format. A session whose own `zpc.proto` differs refuses to send; a peer whose `zpc.proto` differs is refused; a message whose `proto` differs is quarantined.
+`PROTO = "1"` in `zpc/common.py`. It is bumped on any incompatible change to the labels or to the message format. opencode's role, mailbox and records only add to the format, so 0.3.0 keeps `1`: a running Claude and Codex pair keeps working across the upgrade, and an older plugin's `send` ignores an opencode session, because it looks for its peer's role. A session whose own `zpc.proto` differs refuses to send; a peer whose `zpc.proto` differs is refused; a message whose `proto` differs is quarantined.
 
 ### Register helper
 
 ```text
-zmx-peer-chat register --role claude|codex --session NAME [--dir DIR] [--pair ID] [--timeout SECONDS] [--foreground]
+zmx-peer-chat register --role claude|codex|opencode --session NAME [--dir DIR] [--pair ID] [--timeout SECONDS] [--foreground]
 ```
+
+`--role opencode` labels the session like `--role claude`: the four labels, no thread, and no daemon.
 
 The launcher runs it just before it creates the session with `zmx attach NAME <tool>`, in the same directory. It returns at once and binds in a detached child that logs one line to `register.log` in the mail root; the child lets go of the caller's stdin, stdout and stderr, so a launcher may capture the helper's output. `--foreground` binds in the foreground and prints the labels. `--timeout` (default `BIND_SECONDS`, 60 seconds) bounds the wait for the session and its thread; the bind runs in the background, so the long window costs the launcher nothing, and it covers a TUI that opens its thread only after a startup dialog (an update notice, "Trust this folder?") is answered.
 
@@ -219,12 +230,16 @@ Every command uses the same codes; a refusal prints `zmx-peer-chat: <reason>` on
 | Command | Who runs it | What it does |
 |---------|-------------|--------------|
 | `register …` | the launcher | above |
-| `send --to codex --stdin` | Claude | finds the peer, checks it, queues `Chat from Claude: <text>` with `codex queue --thread <zpc.thread>`; prints `queued` |
+| `send --to codex --stdin` | Claude, opencode's tool | finds the peer, checks it, queues `Chat from <sender>: <text>` with `codex queue --thread <zpc.thread>`; prints `queued` |
+| `send --to opencode --stdin` | Claude | delivers `Chat from Claude: <text>` to opencode's mailbox; prints `delivered` while opencode's wait runs, `queued` otherwise |
 | `prepare-message NAME` | Codex | creates `<mail root>/outbox/NAME`, empty, mode 0600, and prints its path |
-| `send --to claude --message-file NAME` | Codex | consumes that file and delivers `Chat from Codex: <text>` to the mailbox; prints `delivered` while Claude's wait runs, `queued` otherwise |
-| `status` | either | this session's labels, its peer and whether Claude's wait runs |
+| `send --to claude\|opencode --message-file NAME` | Codex | consumes that file and delivers `Chat from Codex: <text>` to that peer's mailbox; prints `delivered` while its wait runs, `queued` otherwise |
+| `send --to claude\|codex --stdin --opencode-session ID [--opencode-session ID …]` | opencode's tool | sends from the zmx session that the record of the first of these opencode sessions names, with that record's environment, labelled `Chat from opencode: `; refuses when none has a record or the record's session is not the opencode side |
+| `opencode-record --opencode-session ID` | opencode's TUI half | records that this pane's zmx session (`$ZMX_SESSION`, which must be the opencode side) shows opencode session `ID` |
+| `status` | any | this session's labels, the other sessions of its group with their roles, whether Claude's wait runs and, when the group has an opencode session, whether opencode's runs |
 | `hook-wait` | the Claude hooks | the wait below; exit 2 hands the mail to Claude |
-| `wait`, `waiting`, `collect` | diagnostics | a foreground wait, exit 0 while a wait runs, take the mail now |
+| `wait [--json]` | opencode's TUI half, diagnostics | a foreground wait on this session's own mailbox (Claude's or opencode's; the Codex side refuses with code 2); `--json` prints `{"outcome", "messages", "quarantined"}`, where `outcome` is `mail`, `timeout`, `busy` or `owner-gone` |
+| `waiting`, `collect` | diagnostics | exit 0 while this side's wait runs; take this side's mail now |
 | `daemon check`, `daemon skills --cwd DIR` | provisioning, tests | version and reachability check; the skill names Codex lists for `DIR` |
 
 Every command finds its own session this way: `--session NAME` if given; else, when `CODEX_THREAD_ID` is set (Codex sets it for every command it runs), the one `codex` session whose `zpc.thread` is that id; else `$ZMX_SESSION`. Codex runs commands in its app-server daemon, whose `ZMX_SESSION` is the one it was started under, not the TUI's: on the box that named a session that no longer existed. With `CODEX_THREAD_ID` set, `ZMX_SESSION` is never consulted, and a thread no session is bound to (after `/new`) refuses.
@@ -239,20 +254,23 @@ Every command finds its own session this way: `--session NAME` if given; else, w
 
 ### Mailbox
 
-The mail root is `$ZPC_MAIL_DIR` or `/tmp/zmx-peer-chat-<uid>`, created mode 0700; every directory under it must be a directory owned by the uid with no group or other bits, or the command refuses.
+The mail root is `$ZPC_MAIL_DIR` or `/tmp/zmx-peer-chat-<uid>`, created mode 0700; every directory under it must be a directory owned by the uid with no group or other bits, or the command refuses. Claude's mailbox is `<root>/<pair-id>/`, opencode's `<root>/<pair-id>/opencode/`, with the same layout; Codex has none.
 
 ```text
-<root>/<pair-id>/inbox/<ns>-<pid>-<rand>.msg   one JSON message: proto, pair, from, inc (the Claude incarnation), sent, text
+<root>/<pair-id>/inbox/<ns>-<pid>-<rand>.msg   one JSON message: proto, pair, from, inc (the receiver's incarnation), sent, text
 <root>/<pair-id>/quarantine/                   mail that was not delivered, kept and reported
-<root>/<pair-id>/waiter                        heartbeat of the running wait: "<claude pid> <wait pid>", refreshed every second
+<root>/<pair-id>/waiter                        heartbeat of the running wait: "<owner pid> <wait pid>", refreshed every second
 <root>/<pair-id>/waiter.lock                   held by the one running wait (a second one returns at once)
 <root>/<pair-id>/collect.lock                  held while a collect takes the inbox
+<root>/<pair-id>/opencode/…                    opencode's mailbox: inbox/, quarantine/, waiter, waiter.lock, collect.lock
+<root>/opencode-sessions/<opencode session id> a session record: {"session": <zmx session>, "env": {...}, "written": <time>}, mode 0600
+<root>/opencode-post.log                       mail opencode's TUI half could not post, with the reason
 <root>/outbox/<name>                           a message file Codex fills before a send
 <root>/register.log                            one line per background registration
 <root>/register-<hash>.lock                    the per-directory registration lock
 ```
 
-A message is written to `.<name>.part`, opened with `O_EXCL`, and renamed to `<name>` in the inbox. A collect takes the `*.msg` files whose names do not start with a dot, oldest first, under `collect.lock`, so it never sees a message that is still being written. Mail for another incarnation of the Claude session, in another protocol version, for another pair, or unreadable moves to `quarantine/` and is reported as `zmx-peer-chat: quarantined <file>: <why>`. `waiting` is true only while the heartbeat is under 5 seconds old and both pids in it are alive, so a killed wait reads as no wait at once.
+A message is written to `.<name>.part`, opened with `O_EXCL`, and renamed to `<name>` in the inbox. A collect takes the `*.msg` files whose names do not start with a dot, oldest first, under `collect.lock`, so it never sees a message that is still being written. Mail for another incarnation of the receiving session, in another protocol version, for another pair, or unreadable moves to `quarantine/` and is reported as `zmx-peer-chat: quarantined <file>: <why>`. `waiting` is true only while the heartbeat is under 5 seconds old and both pids in it are alive, so a killed wait reads as no wait at once.
 
 ### Claude side: the wait
 
@@ -263,14 +281,31 @@ The plugin's hooks run `zmx-peer-chat hook-wait` with `"asyncRewake": true` and 
 | Need | Why | What provisioning does |
 |------|-----|------------------------|
 | `zmx-peer-chat` on the login shell's `PATH` | Codex runs commands in its app-server daemon with a shell snapshot taken from a login shell, not with the TUI's environment, so a `PATH` set for the TUI does not reach them | links `bin/zmx-peer-chat` of the installed plugin into a directory on the login `PATH` (the demonstration used `~/.local/bin`, which the box's `~/.profile` adds when it exists) |
-| the three rules of `codex/rules/zmx-peer-chat.rules` in `~/.codex/rules/` | Codex rules decide which commands run outside the sandbox without approval; inside it, `zmx ls` fails with `ReadOnlyFileSystem` | merges the lines |
+| the four rules of `codex/rules/zmx-peer-chat.rules` in `~/.codex/rules/` | Codex rules decide which commands run outside the sandbox without approval; inside it, `zmx ls` fails with `ReadOnlyFileSystem` | merges the lines |
 | the plugin installed with `codex plugin marketplace add` and `codex plugin add zmx-peer-chat@dddpaul-claude-skills` | Codex finds the skill as `zmx-peer-chat:zmx-peer-chat` | installs it |
 
 Codex loads a plugin's `hooks/hooks.json` unless the manifest's `hooks` names another file. Without the empty `codex/hooks.json`, Codex counted the three Claude hooks it supports and a fresh TUI stopped at a "Hooks need review" dialog before it created its thread, so the register helper timed out. `"hooks": []` falls back to `hooks/hooks.json`. The long-running daemon kept the hooks it first loaded for plugin version `0.1.0` across `codex plugin remove` and `codex plugin add`; a fresh `codex app-server` and a reinstall through the daemon's own `plugin/install` saw the change.
 
+### opencode side
+
+opencode 2.x runs a terminal client in the pane and a server, by default a background service that panes share (`opencode serve --service`), which keeps the environment of the pane that started it. Tools run in the server, so a tool cannot read its pane's `ZMX_SESSION`.
+
+- **Receiving.** The TUI half runs `zmx-peer-chat wait --json` from the terminal client. The wait's owner is the nearest ancestor whose `argv[0]` basename is `opencode`, and it ends, leaving the mail queued, when that process exits. The half posts each message, oldest first, into the top-level session the pane shows, else the one it last showed or posted into, else the newest top-level session of the directory, else a new one, with `session.prompt({sessionID, text, delivery: "queue"})`, so a running turn is not interrupted and the user's draft is untouched. It then waits again; after a failed wait (the session is not registered yet: the helper labels it in the background) it tries again after 1 second, doubling up to a minute; a session record that failed for the same reason is tried again on its own timer, with the same growing pause, also while a wait runs; on `busy` it tries again after 5 seconds. A message it cannot post, or that the wait took but the client closed before posting, is shown in a toast (when it can be) and appended to `opencode-post.log`; the sender is not told.
+- **Session records.** Each time the pane shows another top-level session, or the TUI half posts into one it did not record last, that session gets a record, through `opencode-record`, so the pane that showed a session last owns it: the pane's zmx session name, and of the pane's environment only `ZMX_DIR`, `ZPC_ZMX`, `ZPC_ZMX_EXTRA` and `PATH`, which the router needs to find that session. The mail root itself is not recorded: the records are found under it, so the service and the panes must share it (the same `ZPC_MAIL_DIR`, or none). Records not written for 30 days are removed at the next write.
+- **Sending.** The server half's `zmx_peer_chat({to: "claude" | "codex", message})` tool runs `zmx-peer-chat send --to <to> --stdin` with the calling session and its parents, nearest first, as `--opencode-session` arguments, so a subagent's session sends from its parent's pane. The answer (`delivered` or `queued`) is the tool's result; a refusal is thrown as the tool's error.
+
+| Need | What provisioning does |
+|------|------------------------|
+| opencode 2.5.1 | installs it from the GitHub releases of `anomalyco/opencode` (`opencode-linux-x64.tar.gz`, or `-baseline` for a CPU without AVX2); npm's `opencode-ai` has no 2.x |
+| the server half | links `opencode/zmx-peer-chat.js` as `~/.config/opencode/plugins/zmx-peer-chat.js`, then runs `opencode service restart` |
+| the TUI half | links `opencode/zmx-peer-chat-tui.js` as `~/.config/opencode/plugins/zmx-peer-chat-tui/tui.js` |
+| the skill | links `opencode/skills/zmx-peer-chat/` as `~/.config/opencode/skills/zmx-peer-chat` |
+| `zmx-peer-chat` on the `PATH` of the pane and of the service | as for Codex |
+| registration | `zmx-peer-chat register --adopt --role opencode --dir DIR` in the pane, before opencode starts |
+
 ### For the launcher
 
-1. Before `zmx attach NAME <tool>` creates a session, run `zmx-peer-chat register --role <tool> --session NAME --dir <dir>` (only for `claude` and `codex`), from any directory.
+1. Before `zmx attach NAME <tool>` creates a session, run `zmx-peer-chat register --role <tool> --session NAME --dir <dir>` (only for `claude`, `codex` and `opencode`), from any directory.
 2. A non-zero exit means no label will be set; the launcher may start the session anyway, and its sends then refuse.
 3. A registration that fails in the background (codes 3, 4 and 5) is logged to `register.log` in the mail root and leaves the session unlabelled. For a session that already runs — an agterm-server pane — run `register --adopt --role <role>` inside the pane instead of step 1, and export `ZPC_ZMX_EXTRA` (a command that selects the second folder, such as the `ZMX_DIR` wrapper above) wherever zmx-peer-chat commands must see that folder's sessions.
 4. Start one session per directory at a time; a second registration in the same directory while one binds exits 4. No other Codex TUI may start or resume a thread in that directory during the bind, which lasts up to `--timeout` (under two seconds with codex-cli 0.163.0; with 0.166.0 and the exact pick about 1.6 seconds for `codex` and for `codex resume --last`, the thread loaded or not, and with 0.179.0 about 2.6 seconds; just over `FALLBACK_SECONDS`, 20, only when the thread is a still-loaded resume that the exact pick does not find: it has no signal, for another command or a `--last` query that returns no thread, or its answer is wrong both times it is asked; a fallback for a fresh start or an unloaded resume binds as soon as the thread loads); one that only runs a turn there is ignored, and a thread another TUI shows is never bound because the new session's footer does not show it. Such a thread can still be tried: a wrong exact pick names it at once, and once `FALLBACK_SECONDS` have passed any idle one may be named; it carries `zpc-<inc>` for up to `CONFIRM_SECONDS` before it gets its name back, and sends to that TUI refuse meanwhile.
@@ -1372,3 +1407,52 @@ codex-cli 0.172.0
 ```
 
 The user's sessions were the same 6 before and after, compared by name, and were not touched, nor were the mail root's entries for other directories or the global codex install. `zpc-retest-codex`, `zpc-retest-codex2` and `zpc-retest-codex3` were killed during the run (see "Resume of a loaded thread" and "The `--last` query of 0.179.0"). The test thread's transcript and the `register.log` lines were left in place.
+
+## opencode on the box (TASK-87)
+
+TASK-87 ran opencode's side on the box on 2026-12-22, with this branch's plugin copied to `~/zpc-oc-test/copy` and opencode `2.5.1` from the GitHub release (`opencode-linux-x64.tar.gz`; the box's CPU has AVX2). The box's own opencode (1.18.35), its configuration and its data were not touched: the run used scratch `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME`, a scratch mail root (`ZPC_MAIL_DIR`), and `opencode --standalone --auto` (a private server; tool permissions approved, so no prompt could stall the session). The scratch configuration held only the model and provider entries of the box's own; the default model was a local one. Two throwaway sessions in `~/zpc-oc-test/work`: `zpc-oc-test-claude`, a shell labelled as Claude's side (no Claude process: the sends and collects ran from ssh with `--session`), and `zpc-oc-test-oc`, opencode.
+
+### Registration
+
+```text
+$ zmx-peer-chat register --role claude --session zpc-oc-test-claude --dir ~/zpc-oc-test/work
+register: labelling zpc-oc-test-claude in the background (log: register.log)
+$ zmx-peer-chat register --role opencode --session zpc-oc-test-oc --dir ~/zpc-oc-test/work
+zmx-peer-chat: another registration runs for <home>/zpc-oc-test/work; no label set (start one session at a time)
+$ zmx-peer-chat register --adopt --role opencode --session zpc-oc-test-oc --dir ~/zpc-oc-test/work --foreground
+zpc.inc=<inc> zpc.pair=<pair-id> zpc.proto=1 zpc.role=opencode
+```
+
+The second registration ran while the first still held the directory's lock and exited 4, as "For the launcher" says: a launcher registers one session per directory at a time, or labels a running one with `--adopt`. The TUI half's wait, which had failed while the session was unregistered, ran about 25 seconds after the adopt (its retry pause had grown), as a child of the opencode client:
+
+```text
+$ zmx-peer-chat status --session zpc-oc-test-oc
+session: zpc-oc-test-oc
+  zpc.role=opencode
+peer: zpc-oc-test-claude (claude)
+waiting: no
+opencode waiting: yes
+<pid> <client pid> python3 ~/zpc-oc-test/path/zmx-peer-chat wait --json --seconds 3600
+```
+
+### Claude to opencode and back
+
+The pane was on the home screen and the directory had no session, so the TUI half created one, posted the message into it and recorded it in `opencode-sessions/`; the pane stayed on the home screen. The model answered with the `zmx_peer_chat` tool:
+
+```text
+$ zmx-peer-chat send --session zpc-oc-test-claude --to opencode --stdin   # "… message exactly PONG-OC-1 …"
+delivered
+$ zmx-peer-chat collect --session zpc-oc-test-claude                      # about 75 seconds later
+Chat from opencode: PONG-OC-1
+```
+
+### A message during a running turn
+
+```text
+17:41:14  send A ("run sleep 20, then reply DONE-A")      delivered
+17:41:20  sleep 20 runs; send B ("reply PONG-OC-2")       delivered
+17:41:46  Chat from opencode: DONE-A
+17:41:51  Chat from opencode: PONG-OC-2
+```
+
+B was queued behind the running turn instead of interrupting it: A's turn finished its `sleep 20` and replied, then B's turn ran. Nothing reached `opencode-post.log`. Both sessions were killed afterwards (`zmx kill`), and the scratch configuration and the download were removed; the transcripts stay in the scratch data directory.

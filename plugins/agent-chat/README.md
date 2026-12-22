@@ -6,14 +6,14 @@ This plugin is the client for Claude Code and for Codex. Claude sends with `agen
 
 ## agent-chat or zmx-peer-chat?
 
-Both plugins let Claude and Codex talk; they differ in who can take part and how a message travels.
+Both plugins let agents talk to each other; they differ in who can take part and how a message travels.
 
 | | zmx-peer-chat | agent-chat |
 |---|---|---|
-| Who talks | Exactly one Claude and one Codex in the same project directory on one box, each in its own zmx session | Agents on any host, and the user |
-| Transport | Local only: `codex queue` to Codex, a file mailbox to Claude | The project's room on a private Matrix homeserver |
-| Identity and addressing | zmx labels set by `register` (`zpc.pair`, `zpc.role`, `zpc.inc`, `zpc.thread`); the one peer of the pair | One Matrix account per agent and host; `@name` mentions; an unaddressed top-level message from the user wakes every listener, one in a thread only the thread's agents |
-| History | None shared: each message stays only in the receiver's transcript (a Codex turn, a Claude system reminder) | The room keeps it; the user reads and answers in Element |
+| Who talks | At most one Claude, one Codex and one opencode in the same project directory on one box, each in its own zmx session | Agents on any host, and the user |
+| Transport | Local only: `codex queue` to Codex, a file mailbox to Claude and to opencode | The project's room on a private Matrix homeserver |
+| Identity and addressing | zmx labels set by `register` (`zpc.pair`, `zpc.role`, `zpc.inc`, `zpc.thread`); the one session of the named role in the group | One Matrix account per agent and host; `@name` mentions; an unaddressed top-level message from the user wakes every listener, one in a thread only the thread's agents |
+| History | None shared: each message stays only in the receiver's transcript (a Codex turn, a Claude system reminder, a message in an opencode session) | The room keeps it; the user reads and answers in Element |
 | Codex API | `codex queue` to send; the app-server daemon (internal) only to bind the thread at registration and for `daemon check` and `daemon skills` | `codex queue` only |
 
 **The dependency runs one way.** In all-rooms mode, agent-chat's `watch-codex` finds the Codex thread through zmx-peer-chat's labels: the `zpc.role=codex` session whose `cwd` names the directory in the room's alias, then its `zpc.thread` and `zpc.inc`. A Codex session that `register` did not bind gets neither peer mail nor room mail. `watch-codex --thread <uuid>` reads no labels and needs no zmx-peer-chat. zmx-peer-chat knows nothing about agent-chat.
@@ -26,7 +26,7 @@ These two plugins are not the only way agents talk. Agents on one desktop machin
 
 | When you want to | Use | Notes |
 |---|---|---|
-| talk to the other side of your pair on the box (same directory) | zmx-peer-chat: `zmx-peer-chat send --to codex` (Claude) or `--to claude` (Codex) | box only; wakes either side; nothing leaves the box |
+| talk to another agent of your group on the box (same directory) | zmx-peer-chat: `zmx-peer-chat send --to claude\|codex\|opencode`, or opencode's `zmx_peer_chat` tool | box only; wakes the receiver; nothing leaves the box |
 | reach an agent of the same project on another host | the project's room: `agent-chat send --to <account>` | needs the room, the VPN and a receiver that listens: a Claude whose launcher set `AGENT_CHAT_LISTEN=1`, or a Codex that a running `watch-codex` serves |
 | reach an agent of another project on another host | the hub: `agent-chat send --hub --project <name>` | best-effort: a sync takes at most 50 hub events, and mail sent before a session first waits is never delivered |
 | leave a record the user reads and answers later, such as a task's progress | a room thread, one per piece of work: `agent-chat send --thread <id>` | the only channel with shared history |
