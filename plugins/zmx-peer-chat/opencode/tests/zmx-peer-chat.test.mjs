@@ -18,7 +18,8 @@ afterEach(() => {
 });
 
 // fakeCli: a zmx-peer-chat stand-in. Each call appends "ARGS|STDIN" to calls.log. With the file
-// unregistered present, `wait` and `opencode-record` fail (exit 2), as for a pane not registered yet.
+// unregistered present, `wait` and `opencode-record` fail (exit 2), as for a pane not registered yet;
+// with record-unregistered, only `opencode-record` does (the label landed between the two lookups).
 // Otherwise `wait` prints the next file waits/N.json (N counts the waits) and exits with waits/N.code
 // (default 0); with no such file it sleeps until killed. `send` prints send.out, or fails with
 // send.err. `opencode-record` appends its arguments to records.ok and exits 0.
@@ -32,6 +33,7 @@ d="${dir}"
 input=$(cat)
 printf '%s|%s\\n' "$*" "$input" >> "$d/calls.log"
 [ -f "$d/unregistered" ] && case $1 in wait|opencode-record) exit 2 ;; esac
+[ -f "$d/record-unregistered" ] && [ "$1" = opencode-record ] && exit 2
 case $1 in
   wait)
     n=$(cat "$d/waits.n" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$d/waits.n"
@@ -221,6 +223,31 @@ test("a record that failed before the pane was registered is written once it is"
   rmSync(join(cli.dir, "unregistered"));
   await until(() => okRecords().length === 1);
   await cleanup();
+  assert.deepEqual(okRecords(), ["opencode-record --opencode-session ses_a"]);
+});
+
+test("a failed record is tried again while a wait runs", async () => {
+  const cli = fakeCli();
+  writeFileSync(join(cli.dir, "record-unregistered"), "");
+  setupEnv(cli);
+  const ctx = fakeTuiCtx({ route: { type: "session", sessionID: "ses_a" } });
+  const okRecords = () => {
+    try {
+      return readFileSync(join(cli.dir, "records.ok"), "utf8").trim().split("\n").filter(Boolean);
+    } catch {
+      return [];
+    }
+  };
+  const cleanup = await tui.setup(ctx);
+  // The wait runs (no waits/N.json: it sleeps) while the record has failed.
+  await until(() => cli.calls().some((c) => c.startsWith("wait ")));
+  await until(() => cli.calls().some((c) => c.startsWith("opencode-record ")));
+  assert.deepEqual(okRecords(), []);
+  rmSync(join(cli.dir, "record-unregistered"));
+  await until(() => okRecords().length === 1);
+  const waits = cli.calls().filter((c) => c.startsWith("wait ")).length;
+  await cleanup();
+  assert.equal(waits, 1); // still the first wait: the record did not wait for it
   assert.deepEqual(okRecords(), ["opencode-record --opencode-session ses_a"]);
 });
 

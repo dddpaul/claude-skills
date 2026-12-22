@@ -4,7 +4,7 @@ title: Add opencode as a third zmx-peer-chat peer beside Claude and Codex
 status: In Progress
 assignee: []
 created_date: '2026-12-22T10:40:40Z'
-updated_date: '2026-12-22T14:59:40Z'
+updated_date: '2026-12-22T15:10:47Z'
 labels: []
 dependencies:
   - TASK-86
@@ -133,4 +133,10 @@ Review 1 (task-reviewer at f8afcd8): CHANGES REQUESTED, 7 blocking, 5 minor. Fix
 - B6: the design note and opencode's SKILL.md reflowed to one line per paragraph (words unchanged, checked by script).
 - B7: AC #9 is box-only. The reviewer cannot re-run it: ssh credentials are hidden from its sandbox, and a box run needs the user's OK. The run was done in this session with the user's explicit OK, on f8afcd8's parent code (88cffb7); its record is in design/zmx-peer-chat.md, 'opencode on the box (TASK-87)'. The review fixes B1-B3 came after it and are covered by unit and Node tests, not by a second box run.
 - Minor: m1 note says top-level session; m2 Files table lists zpc/opencode.py and register.py as unchanged; m3 a test for a new (not adopted) opencode registration; m4 the AC #2 test derives the group from the shared directory; m5 the shared README section says 'agents' and names opencode's transcript, mirrored in agent-chat's README.
+
+Commit: `cdf6b0b` - task-87: address review: record env, record retry, unposted mail, docs
+
+Review 2 (task-reviewer at cdf6b0b): CHANGES REQUESTED, 2 blocking, rest confirmed fixed. Fixed:
+- R1: a failed session record is now tried again on its own timer (from the 500 ms look timer, pause doubling from 1 s up to a minute), so it no longer waits for a running wait to end; the before-wait retry is gone. Node test 'a failed record is tried again while a wait runs'; the reviewer's repro (label lands between a failed record and the next wait) now ends with 1 successful record instead of 0.
+- R2: design/zmx-peer-chat.md: the Architecture text points to the group and the opencode side; the diagram's rules count is 4 and its launcher line names opencode (diagram width unchanged); 'Four things marked [prov]'.
 <!-- SECTION:NOTES:END -->

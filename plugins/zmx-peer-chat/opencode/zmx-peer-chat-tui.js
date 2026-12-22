@@ -12,8 +12,8 @@
 //
 // Outside a zmx session it does nothing. In one the launcher has not registered as opencode (yet:
 // the register helper labels the session in the background), its wait fails and it tries again,
-// waiting longer each time, up to once a minute; a record that failed for the same reason is written
-// again before each wait. A message it cannot post, or that it took but could not post before the
+// waiting longer each time, up to once a minute. A record that failed for the same reason is tried
+// again on its own timer, with the same growing pause, while a wait runs too. A message it cannot post, or that it took but could not post before the
 // client closed, is shown in a toast and appended to opencode-post.log in the mail root; the sender
 // is not told.
 //
@@ -41,6 +41,9 @@ export default {
     let recorded; // the session this client wrote a record for last
     let shown; // the session the pane showed at the last look
     let last; // the top-level session last shown or posted into
+    let recordPause = firstRetry; // the pause before the next try of a failed record
+    let recordAt = 0; // when that try may run
+    let recording = false; // a retry of a failed record is running
 
     const stopListening = ctx.data?.listen?.(() => look()) ?? (() => {});
     const timer = setInterval(look, 500);
@@ -55,9 +58,11 @@ export default {
       await listening;
     };
 
-    // look: note the session the pane shows, and record its top-level session once.
+    // look: note the session the pane shows, record its top-level session when it changes, and try
+    // again a record that failed.
     function look() {
       if (stopping.signal.aborted) return;
+      retryRecord();
       let route;
       try {
         route = ctx.ui.router.current();
@@ -80,8 +85,6 @@ export default {
     async function listen() {
       let retry = firstRetry;
       while (!stopping.signal.aborted) {
-        // A record that failed (opencode started before the pane was registered) is tried again.
-        if (last && last !== recorded) await record(last);
         const args = ["wait", "--json", "--seconds", String(WAIT_SECONDS)];
         const res = await run(cli, args, "", env, stopping.signal);
         if (stopping.signal.aborted) return;
@@ -171,10 +174,29 @@ export default {
     }
 
     // record ID: tell zmx-peer-chat that this pane shows opencode session ID, unless it was the last.
+    // A failure (the pane is not registered yet) sets the time of the next try, with a growing pause.
     async function record(id) {
       if (!id || id === recorded) return;
       const res = await run(cli, ["opencode-record", "--opencode-session", String(id)], "", env);
-      if (res.code === 0) recorded = id;
+      if (res.code === 0) {
+        recorded = id;
+        recordPause = firstRetry;
+      } else {
+        recordAt = Date.now() + recordPause;
+        recordPause = Math.min(recordPause * 2, maxRetry);
+      }
+    }
+
+    // retryRecord: try again, when its pause is over, the record of the last session if it failed.
+    // It runs from the look timer, so it does not wait for a running wait to end.
+    function retryRecord() {
+      if (!last || last === recorded || recording || Date.now() < recordAt) return;
+      recording = true;
+      record(last)
+        .catch(() => {})
+        .finally(() => {
+          recording = false;
+        });
     }
 
     function toast(title, message, variant) {
