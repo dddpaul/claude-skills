@@ -4,7 +4,7 @@ title: Add opencode as a third zmx-peer-chat peer beside Claude and Codex
 status: In Progress
 assignee: []
 created_date: '2026-12-22T10:40:40Z'
-updated_date: '2026-12-22T14:17:38Z'
+updated_date: '2026-12-22T14:42:35Z'
 labels: []
 dependencies:
   - TASK-86
@@ -89,7 +89,7 @@ If anything is unclear or any check fails: STOP and ask the user. Do NOT start w
 - [x] #6 opencode's skill requires a reply to every Claude message, as TASK-86 requires of Codex, and Claude's skill still does not answer closing acknowledgements
 - [x] #7 plugins/zmx-peer-chat/README.md lists what a host installs for opencode's side (plugin and skill paths, opencode version) and the register command a launcher runs for opencode
 - [x] #8 Both plugin.json files carry the new minor version, uv run ruff check . passes, and uv run pytest passes except the known always-red ak-style test_decision_tree_helper (its Node modules are not vendored)
-- [ ] #9 On the box, in throwaway zmx sessions with a recognisable prefix in a scratch directory, a real opencode of the version the design note targets, with this branch's opencode plugin and skill installed for the test only, receives a zmx-peer-chat send --to opencode from Claude's session and answers back through its send path, labelled 'Chat from opencode: '; the opencode version and the observed result are recorded in the task notes, and the throwaway sessions are killed afterwards
+- [x] #9 On the box, in throwaway zmx sessions with a recognisable prefix in a scratch directory, a real opencode of the version the design note targets, with this branch's opencode plugin and skill installed for the test only, receives a zmx-peer-chat send --to opencode from Claude's session and answers back through its send path, labelled 'Chat from opencode: '; the opencode version and the observed result are recorded in the task notes, and the throwaway sessions are killed afterwards
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -112,4 +112,13 @@ Implementation (2026-12-22):
 - Docs: plugin README (group, opencode install table, tested 2.5.1), root README, marketplace description, design/zmx-peer-chat.md contract. The shared 'agent-chat or zmx-peer-chat?' section changed ('Who talks' row and the box row), so agent-chat's README mirrors it and agent-chat goes to 0.6.4 (its version test too).
 - Design note refined to match the code: the TUI half retries a failed wait with a growing pause (the helper labels in the background, so opencode can start first) instead of stopping; records hold PATH and not ZPC_MAIL_DIR (records live under the mail root, so service and panes must share it); the tool passes --opencode-session ids and the CLI reads the record; the pane re-records a session whenever it shows it again.
 - Checks: uv run ruff check . clean; uv run pytest 793 passed, 1 failed (test_decision_tree_helper, the known un-vendored one), then 202 zmx-peer-chat tests after one more test.
+
+Commit: `88cffb7` - task-87: opencode as a third zmx-peer-chat peer, 0.3.0
+
+Live check (AC #9), 2026-12-22, with the user's OK: opencode 2.5.1 (GitHub release, opencode-linux-x64.tar.gz) run as opencode --standalone --auto with scratch XDG config/data/state/cache dirs and a scratch mail root, this branch's plugin halves and skill linked into the scratch config; the scratch config held only the model and provider entries of the box's own (default model: a local one). Throwaway sessions zpc-oc-test-claude (a shell labelled as Claude's side) and zpc-oc-test-oc (opencode) in ~/zpc-oc-test/work.
+- register --role opencode while the Claude side's bind held the directory lock exited 4, as documented; register --adopt labelled it. The TUI half's wait then ran (~25 s, its retry pause), child of the opencode client; status in the opencode session listed the Claude side and 'opencode waiting: yes'.
+- send --to opencode from the Claude side: delivered; the TUI half created a session (none in the directory), posted into it and recorded it; Claude's mailbox then held 'Chat from opencode: PONG-OC-1' (~75 s, local model).
+- A message sent while opencode's turn ran sleep 20 was delivered and queued: DONE-A (the running turn) arrived at 17:41:46, then PONG-OC-2 at 17:41:51; the turn was not interrupted. opencode-post.log stayed empty.
+- Observed: the pane stays on the home screen; the posted session is not shown. README now says so.
+- Both sessions killed with zmx kill; no test session or process left; the scratch config copy and the download removed; transcripts left in ~/zpc-oc-test/xdg/data. Recorded in design/zmx-peer-chat.md, 'opencode on the box (TASK-87)'.
 <!-- SECTION:NOTES:END -->

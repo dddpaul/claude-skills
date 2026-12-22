@@ -91,7 +91,7 @@ opencode 2.x runs a terminal client in the pane and a server, by default a backg
 
 The paths are relative to the plugin. They change with each release, so point the links at a stable copy or redo them after an upgrade. After installing or changing the server half, run `opencode service restart` so the shared service loads it. The service must see the same mail root as the panes: if `ZPC_MAIL_DIR` is set, set it for the service too.
 
-A message the TUI half cannot post into a session is shown in a toast and appended to `opencode-post.log` in the mail root; the sender is not told.
+The pane is not switched to the session a message was posted into: on the home screen, the message lands in the last or newest session of the directory, or a new one, and stays there. A message the TUI half cannot post into a session is shown in a toast and appended to `opencode-post.log` in the mail root; the sender is not told.
 
 ### The launcher
 

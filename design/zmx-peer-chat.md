@@ -1404,3 +1404,52 @@ codex-cli 0.172.0
 ```
 
 The user's sessions were the same 6 before and after, compared by name, and were not touched, nor were the mail root's entries for other directories or the global codex install. `zpc-retest-codex`, `zpc-retest-codex2` and `zpc-retest-codex3` were killed during the run (see "Resume of a loaded thread" and "The `--last` query of 0.179.0"). The test thread's transcript and the `register.log` lines were left in place.
+
+## opencode on the box (TASK-87)
+
+TASK-87 ran opencode's side on the box on 2026-12-22, with this branch's plugin copied to `~/zpc-oc-test/copy` and opencode `2.5.1` from the GitHub release (`opencode-linux-x64.tar.gz`; the box's CPU has AVX2). The box's own opencode (1.18.35), its configuration and its data were not touched: the run used scratch `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME`, a scratch mail root (`ZPC_MAIL_DIR`), and `opencode --standalone --auto` (a private server; tool permissions approved, so no prompt could stall the session). The scratch configuration held only the model and provider entries of the box's own; the default model was a local one. Two throwaway sessions in `~/zpc-oc-test/work`: `zpc-oc-test-claude`, a shell labelled as Claude's side (no Claude process: the sends and collects ran from ssh with `--session`), and `zpc-oc-test-oc`, opencode.
+
+### Registration
+
+```text
+$ zmx-peer-chat register --role claude --session zpc-oc-test-claude --dir ~/zpc-oc-test/work
+register: labelling zpc-oc-test-claude in the background (log: register.log)
+$ zmx-peer-chat register --role opencode --session zpc-oc-test-oc --dir ~/zpc-oc-test/work
+zmx-peer-chat: another registration runs for <home>/zpc-oc-test/work; no label set (start one session at a time)
+$ zmx-peer-chat register --adopt --role opencode --session zpc-oc-test-oc --dir ~/zpc-oc-test/work --foreground
+zpc.inc=<inc> zpc.pair=<pair-id> zpc.proto=1 zpc.role=opencode
+```
+
+The second registration ran while the first still held the directory's lock and exited 4, as "For the launcher" says: a launcher registers one session per directory at a time, or labels a running one with `--adopt`. The TUI half's wait, which had failed while the session was unregistered, ran about 25 seconds after the adopt (its retry pause had grown), as a child of the opencode client:
+
+```text
+$ zmx-peer-chat status --session zpc-oc-test-oc
+session: zpc-oc-test-oc
+  zpc.role=opencode
+peer: zpc-oc-test-claude (claude)
+waiting: no
+opencode waiting: yes
+<pid> <client pid> python3 ~/zpc-oc-test/path/zmx-peer-chat wait --json --seconds 3600
+```
+
+### Claude to opencode and back
+
+The pane was on the home screen and the directory had no session, so the TUI half created one, posted the message into it and recorded it in `opencode-sessions/`; the pane stayed on the home screen. The model answered with the `zmx_peer_chat` tool:
+
+```text
+$ zmx-peer-chat send --session zpc-oc-test-claude --to opencode --stdin   # "… message exactly PONG-OC-1 …"
+delivered
+$ zmx-peer-chat collect --session zpc-oc-test-claude                      # about 75 seconds later
+Chat from opencode: PONG-OC-1
+```
+
+### A message during a running turn
+
+```text
+17:41:14  send A ("run sleep 20, then reply DONE-A")      delivered
+17:41:20  sleep 20 runs; send B ("reply PONG-OC-2")       delivered
+17:41:46  Chat from opencode: DONE-A
+17:41:51  Chat from opencode: PONG-OC-2
+```
+
+B was queued behind the running turn instead of interrupting it: A's turn finished its `sleep 20` and replied, then B's turn ran. Nothing reached `opencode-post.log`. Both sessions were killed afterwards (`zmx kill`), and the scratch configuration and the download were removed; the transcripts stay in the scratch data directory.
