@@ -21,7 +21,7 @@ from .common import (
 )
 from .daemon import Daemon
 from .mailbox import Mailbox, mail_root, prepare_message, take_message
-from .opencode import read_record, write_record
+from .opencode import apply_record_env, read_record, write_record
 from .procs import claude_ancestor, opencode_ancestor
 from .register import BIND_SECONDS, adopt, bind, bind_in_background, prepare
 from .router import find_me, own_session, send
@@ -113,7 +113,7 @@ def cmd_send(a: argparse.Namespace) -> int:
         if a.session:
             raise ZpcError("--session and --opencode-session exclude each other", 2)
         session, env = read_record(root, a.opencode_session)
-        os.environ.update(env)
+        apply_record_env(env, os.environ)
         expect = "opencode"
     raw = take_message(root, a.message_file) if a.message_file else sys.stdin.read()
     print(send(a.to, raw, session, Zmx(), root, expect=expect))

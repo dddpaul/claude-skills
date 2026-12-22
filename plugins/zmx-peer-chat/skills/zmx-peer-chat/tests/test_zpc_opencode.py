@@ -17,13 +17,13 @@ import time
 from pathlib import Path
 
 import pytest
-from zpc_fakes import PAIR, THREAD_A, FakeZmx, labels
+from zpc_fakes import PAIR, THREAD_A, Clock, FakeZmx, labels
 
 from zpc.cli import main
-from zpc.common import ZpcError
+from zpc.common import ZpcError, pair_id
 from zpc.mailbox import Mailbox
-from zpc.opencode import RECORD_TTL, read_record, write_record
-from zpc.register import adopt, bind
+from zpc.opencode import RECORD_TTL, apply_record_env, read_record, write_record
+from zpc.register import adopt, bind, prepare
 from zpc.router import send
 from zpc.zmx import Session
 
@@ -169,6 +169,12 @@ def test_a_bad_session_id_refuses(tmp_path: Path) -> None:
     assert err.value.code == 2
 
 
+def test_the_services_own_zmx_settings_do_not_leak_into_a_send() -> None:
+    environ = {"ZMX_DIR": "/svc", "ZPC_ZMX_EXTRA": "/svc-extra", "PATH": "/svc/bin"}
+    apply_record_env({"ZPC_ZMX": "/pane/zmx"}, environ)
+    assert environ == {"ZPC_ZMX": "/pane/zmx", "PATH": "/svc/bin"}
+
+
 def test_old_records_are_removed_on_the_next_write(tmp_path: Path) -> None:
     old = write_record(tmp_path, "ses_old", "w-oc", {})
     long_ago = time.time() - RECORD_TTL - 60
@@ -249,9 +255,11 @@ def test_send_from_an_opencode_session_uses_its_records_pane_and_environment(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # The service's own environment names no usable zmx; the record's does.
+    # The service's own environment names no usable zmx and a broken second
+    # folder; the record names the pane's zmx and no second folder.
     real = os.environ["ZPC_ZMX"]
     monkeypatch.setenv("ZPC_ZMX", str(tmp_path / "missing-zmx"))
+    monkeypatch.setenv("ZPC_ZMX_EXTRA", str(tmp_path / "missing-extra-zmx"))
     write_record(cli_env, "ses_parent", "w-oc", {"ZPC_ZMX": real})
     monkeypatch.setattr("sys.stdin", io.StringIO("hello from opencode\n"))
     args = ["send", "--to", "claude", "--stdin"]
@@ -356,18 +364,29 @@ def test_register_cli_takes_the_opencode_role(
 def test_register_opencode_then_status_shows_the_claude_and_the_codex(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # One FakeZmx for both steps: register labels the opencode session into the
-    # group of a registered Claude and Codex, and status in it lists them.
-    zmx = _group(opencodes=0)
-    zmx.live["w-oc"] = Session("w-oc", 3, {})
+    # One FakeZmx for both steps: a Claude and a Codex registered for the
+    # directory, then register labels the opencode session from the same
+    # directory alone, and status in it lists the other two.
+    work = tmp_path / "work"
+    work.mkdir()
+    group = pair_id(str(work))
+    zmx = FakeZmx(
+        [
+            Session("w-claude", 1, labels("claude", CLAUDE_INC, pair=group)),
+            Session(
+                "w-codex", 2, labels("codex", CODEX_INC, pair=group, thread=THREAD_A)
+            ),
+            Session("w-oc", 3, {}),
+        ]
+    )
 
     def no_daemon() -> None:
         raise AssertionError("opencode never opens the Codex daemon")
 
-    reg = adopt("opencode", "w-oc", str(tmp_path), PAIR, zmx, tmp_path, no_daemon)
+    reg = adopt("opencode", "w-oc", str(work), None, zmx, tmp_path, no_daemon)
     bind(reg, zmx, no_daemon, 1)
     assert zmx.live["w-oc"].labels["zpc.role"] == "opencode"
-    assert zmx.live["w-oc"].labels["zpc.pair"] == PAIR
+    assert zmx.live["w-oc"].labels["zpc.pair"] == group
 
     root = tmp_path / "mail"
     root.mkdir(mode=0o700)
@@ -378,3 +397,23 @@ def test_register_opencode_then_status_shows_the_claude_and_the_codex(
     out = capsys.readouterr().out
     assert "session: w-oc" in out
     assert "peer: w-claude (claude)" in out and "peer: w-codex (codex)" in out
+
+
+def test_register_labels_a_new_opencode_session_when_it_appears(tmp_path: Path) -> None:
+    # The launcher's path: register before the session exists, bind once it does.
+    zmx, clock = FakeZmx(), Clock()
+
+    def no_daemon() -> None:
+        raise AssertionError("opencode never opens the Codex daemon")
+
+    reg = prepare("opencode", "w-oc", str(tmp_path), None, zmx, tmp_path, no_daemon)
+    assert reg is not None
+    zmx.live["w-oc"] = Session("w-oc", 3)
+    try:
+        got = bind(reg, zmx, no_daemon, 10, clock.sleep, clock.now)
+    finally:
+        assert reg.lock is not None
+        reg.lock.close()
+    assert got["zpc.role"] == "opencode" and "zpc.thread" not in got
+    assert got["zpc.pair"] == pair_id(str(tmp_path))
+    assert [name for name, _, _ in zmx.set_calls] == ["w-oc"]

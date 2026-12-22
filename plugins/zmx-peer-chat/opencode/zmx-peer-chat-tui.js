@@ -12,8 +12,10 @@
 //
 // Outside a zmx session it does nothing. In one the launcher has not registered as opencode (yet:
 // the register helper labels the session in the background), its wait fails and it tries again,
-// waiting longer each time, up to once a minute. A message it cannot post is shown in a toast and
-// appended to opencode-post.log in the mail root; the sender is not told.
+// waiting longer each time, up to once a minute; a record that failed for the same reason is written
+// again before each wait. A message it cannot post, or that it took but could not post before the
+// client closed, is shown in a toast and appended to opencode-post.log in the mail root; the sender
+// is not told.
 //
 // The default export { id, setup }; setup returns the cleanup. It imports only Node builtins.
 // Installed as ~/.config/opencode/plugins/zmx-peer-chat-tui/tui.js (a link to this file).
@@ -78,6 +80,8 @@ export default {
     async function listen() {
       let retry = firstRetry;
       while (!stopping.signal.aborted) {
+        // A record that failed (opencode started before the pane was registered) is tried again.
+        if (last && last !== recorded) await record(last);
         const args = ["wait", "--json", "--seconds", String(WAIT_SECONDS)];
         const res = await run(cli, args, "", env, stopping.signal);
         if (stopping.signal.aborted) return;
@@ -93,9 +97,14 @@ export default {
           await pause(BUSY_PAUSE_MS, stopping.signal);
           continue;
         }
-        for (const text of out.messages ?? []) {
-          if (stopping.signal.aborted) return;
-          await post(String(text));
+        const messages = (out.messages ?? []).map(String);
+        for (const [i, text] of messages.entries()) {
+          if (stopping.signal.aborted) {
+            // The wait took these from the mailbox already: keep them where the user can find them.
+            for (const rest of messages.slice(i)) logUnposted("opencode closed before posting it", rest);
+            return;
+          }
+          await post(text);
         }
         if (out.quarantined?.length) {
           toast("zmx-peer-chat quarantined mail", out.quarantined.join("\n"), "warning");
@@ -113,12 +122,17 @@ export default {
         last = id;
       } catch (err) {
         toast("zmx-peer-chat could not post a message", describe(err), "error");
-        try {
-          const line = `${new Date().toISOString()} ${describe(err)}\n${text}\n\n`;
-          appendFileSync(join(root, "opencode-post.log"), line, { mode: 0o600 });
-        } catch {
-          // the toast still told the user
-        }
+        logUnposted(describe(err), text);
+      }
+    }
+
+    // logUnposted REASON TEXT: append a message that was not posted to opencode-post.log.
+    function logUnposted(reason, text) {
+      try {
+        const line = `${new Date().toISOString()} ${reason}\n${text}\n\n`;
+        appendFileSync(join(root, "opencode-post.log"), line, { mode: 0o600 });
+      } catch {
+        // nowhere left to put it
       }
     }
 

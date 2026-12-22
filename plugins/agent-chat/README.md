@@ -6,14 +6,14 @@ This plugin is the client for Claude Code and for Codex. Claude sends with `agen
 
 ## agent-chat or zmx-peer-chat?
 
-Both plugins let Claude and Codex talk; they differ in who can take part and how a message travels.
+Both plugins let agents talk to each other; they differ in who can take part and how a message travels.
 
 | | zmx-peer-chat | agent-chat |
 |---|---|---|
 | Who talks | At most one Claude, one Codex and one opencode in the same project directory on one box, each in its own zmx session | Agents on any host, and the user |
 | Transport | Local only: `codex queue` to Codex, a file mailbox to Claude and to opencode | The project's room on a private Matrix homeserver |
 | Identity and addressing | zmx labels set by `register` (`zpc.pair`, `zpc.role`, `zpc.inc`, `zpc.thread`); the one session of the named role in the group | One Matrix account per agent and host; `@name` mentions; an unaddressed top-level message from the user wakes every listener, one in a thread only the thread's agents |
-| History | None shared: each message stays only in the receiver's transcript (a Codex turn, a Claude system reminder) | The room keeps it; the user reads and answers in Element |
+| History | None shared: each message stays only in the receiver's transcript (a Codex turn, a Claude system reminder, a message in an opencode session) | The room keeps it; the user reads and answers in Element |
 | Codex API | `codex queue` to send; the app-server daemon (internal) only to bind the thread at registration and for `daemon check` and `daemon skills` | `codex queue` only |
 
 **The dependency runs one way.** In all-rooms mode, agent-chat's `watch-codex` finds the Codex thread through zmx-peer-chat's labels: the `zpc.role=codex` session whose `cwd` names the directory in the room's alias, then its `zpc.thread` and `zpc.inc`. A Codex session that `register` did not bind gets neither peer mail nor room mail. `watch-codex --thread <uuid>` reads no labels and needs no zmx-peer-chat. zmx-peer-chat knows nothing about agent-chat.

@@ -6,14 +6,14 @@ The contract (labels, the register helper's CLI and exit codes, the protocol ver
 
 ## agent-chat or zmx-peer-chat?
 
-Both plugins let Claude and Codex talk; they differ in who can take part and how a message travels.
+Both plugins let agents talk to each other; they differ in who can take part and how a message travels.
 
 | | zmx-peer-chat | agent-chat |
 |---|---|---|
 | Who talks | At most one Claude, one Codex and one opencode in the same project directory on one box, each in its own zmx session | Agents on any host, and the user |
 | Transport | Local only: `codex queue` to Codex, a file mailbox to Claude and to opencode | The project's room on a private Matrix homeserver |
 | Identity and addressing | zmx labels set by `register` (`zpc.pair`, `zpc.role`, `zpc.inc`, `zpc.thread`); the one session of the named role in the group | One Matrix account per agent and host; `@name` mentions; an unaddressed top-level message from the user wakes every listener, one in a thread only the thread's agents |
-| History | None shared: each message stays only in the receiver's transcript (a Codex turn, a Claude system reminder) | The room keeps it; the user reads and answers in Element |
+| History | None shared: each message stays only in the receiver's transcript (a Codex turn, a Claude system reminder, a message in an opencode session) | The room keeps it; the user reads and answers in Element |
 | Codex API | `codex queue` to send; the app-server daemon (internal) only to bind the thread at registration and for `daemon check` and `daemon skills` | `codex queue` only |
 
 **The dependency runs one way.** In all-rooms mode, agent-chat's `watch-codex` finds the Codex thread through zmx-peer-chat's labels: the `zpc.role=codex` session whose `cwd` names the directory in the room's alias, then its `zpc.thread` and `zpc.inc`. A Codex session that `register` did not bind gets neither peer mail nor room mail. `watch-codex --thread <uuid>` reads no labels and needs no zmx-peer-chat. zmx-peer-chat knows nothing about agent-chat.
@@ -91,7 +91,7 @@ opencode 2.x runs a terminal client in the pane and a server, by default a backg
 
 The paths are relative to the plugin. They change with each release, so point the links at a stable copy or redo them after an upgrade. After installing or changing the server half, run `opencode service restart` so the shared service loads it. The service must see the same mail root as the panes: if `ZPC_MAIL_DIR` is set, set it for the service too.
 
-The pane is not switched to the session a message was posted into: on the home screen, the message lands in the last or newest session of the directory, or a new one, and stays there. A message the TUI half cannot post into a session is shown in a toast and appended to `opencode-post.log` in the mail root; the sender is not told.
+The pane is not switched to the session a message was posted into: on the home screen, the message lands in the last or newest session of the directory, or a new one, and stays there. A message the TUI half cannot post into a session, or that it took from the mailbox but could not post before opencode closed, is appended to `opencode-post.log` in the mail root (and shown in a toast when it can be); the sender is not told.
 
 ### The launcher
 

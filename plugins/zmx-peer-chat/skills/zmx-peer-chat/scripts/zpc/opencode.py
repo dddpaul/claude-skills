@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from pathlib import Path
 
 from .common import ZpcError, check_token
@@ -30,6 +30,9 @@ RECORD_TTL = 30 * 86400
 # The environment that tells the router where the pane's zmx session lives:
 # the zmx folder and binary the pane uses, and a second folder to list.
 RECORD_ENV = ("ZMX_DIR", "ZPC_ZMX", "ZPC_ZMX_EXTRA", "PATH")
+# The names that choose which zmx folders the router lists: a pane that had
+# none of one must not inherit the service's value of it.
+ROUTE_ENV = ("ZMX_DIR", "ZPC_ZMX", "ZPC_ZMX_EXTRA")
 
 
 def _records(root: Path) -> Path:
@@ -100,6 +103,19 @@ def read_record(root: Path, ids: Sequence[str]) -> tuple[str, dict[str, str]]:
         "no zmx session shows this opencode session (its TUI plugin is not "
         "loaded, or opencode runs outside a registered pane); nothing was sent"
     )
+
+
+def apply_record_env(env: Mapping[str, str], environ: MutableMapping[str, str]) -> None:
+    """Make ``environ`` the pane's for the router: the record's values win.
+
+    A ``ROUTE_ENV`` name the record lacks is removed, so the shared service's
+    own value of it (from whichever pane started the service) is not used.
+    ``PATH`` is replaced only when the record has one.
+    """
+    for name in ROUTE_ENV:
+        if name not in env:
+            environ.pop(name, None)
+    environ.update(env)
 
 
 def prune(records: Path, now: float) -> None:

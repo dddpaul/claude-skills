@@ -3,7 +3,7 @@
 // (test_zpc_opencode_js.py), and skips them where node is missing.
 
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
@@ -17,10 +17,11 @@ afterEach(() => {
   Object.assign(process.env, SAVED);
 });
 
-// fakeCli: a zmx-peer-chat stand-in. Each call appends "ARGS|STDIN" to calls.log. `wait` prints the
-// next file waits/N.json (N counts the waits) and exits with waits/N.code (default 0); with no such
-// file it sleeps until killed. `send` prints send.out, or fails with send.err. `opencode-record`
-// exits 0.
+// fakeCli: a zmx-peer-chat stand-in. Each call appends "ARGS|STDIN" to calls.log. With the file
+// unregistered present, `wait` and `opencode-record` fail (exit 2), as for a pane not registered yet.
+// Otherwise `wait` prints the next file waits/N.json (N counts the waits) and exits with waits/N.code
+// (default 0); with no such file it sleeps until killed. `send` prints send.out, or fails with
+// send.err. `opencode-record` appends its arguments to records.ok and exits 0.
 function fakeCli() {
   const dir = mkdtempSync(join(tmpdir(), "zpc-js-"));
   const exe = join(dir, "zmx-peer-chat");
@@ -30,6 +31,7 @@ function fakeCli() {
 d="${dir}"
 input=$(cat)
 printf '%s|%s\\n' "$*" "$input" >> "$d/calls.log"
+[ -f "$d/unregistered" ] && case $1 in wait|opencode-record) exit 2 ;; esac
 case $1 in
   wait)
     n=$(cat "$d/waits.n" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$d/waits.n"
@@ -38,7 +40,7 @@ case $1 in
   send)
     if [ -f "$d/send.err" ]; then cat "$d/send.err" >&2; exit 1; fi
     cat "$d/send.out" ;;
-  opencode-record) exit 0 ;;
+  opencode-record) echo "$*" >> "$d/records.ok" ;;
 esac
 `,
   );
@@ -198,6 +200,49 @@ test("the pane that shows a session again records it again", async () => {
     records().map((c) => c.split("|")[0]),
     ["opencode-record --opencode-session ses_a", "opencode-record --opencode-session ses_b", "opencode-record --opencode-session ses_a"],
   );
+});
+
+test("a record that failed before the pane was registered is written once it is", async () => {
+  const cli = fakeCli();
+  writeFileSync(join(cli.dir, "unregistered"), "");
+  setupEnv(cli);
+  const ctx = fakeTuiCtx({ route: { type: "session", sessionID: "ses_a" } });
+  const okRecords = () => {
+    try {
+      return readFileSync(join(cli.dir, "records.ok"), "utf8").trim().split("\n").filter(Boolean);
+    } catch {
+      return [];
+    }
+  };
+  const cleanup = await tui.setup(ctx);
+  await until(() => cli.calls().some((c) => c.startsWith("opencode-record ")));
+  await until(() => cli.calls().filter((c) => c.startsWith("wait ")).length >= 2);
+  assert.deepEqual(okRecords(), []);
+  rmSync(join(cli.dir, "unregistered"));
+  await until(() => okRecords().length === 1);
+  await cleanup();
+  assert.deepEqual(okRecords(), ["opencode-record --opencode-session ses_a"]);
+});
+
+test("mail taken but not posted before the client closes goes to the post log", async () => {
+  const cli = fakeCli();
+  cli.wait(1, { outcome: "mail", messages: ["Chat from Claude: first", "Chat from Claude: second"], quarantined: [] });
+  setupEnv(cli);
+  const ctx = fakeTuiCtx();
+  let closing;
+  const posted = [];
+  ctx.client.session.prompt = async (input) => {
+    posted.push(input.text);
+    closing = cleanup(); // the client closes while the first message is being posted
+    return {};
+  };
+  const cleanup = await tui.setup(ctx);
+  await until(() => closing !== undefined);
+  await closing;
+  assert.deepEqual(posted, ["Chat from Claude: first"]);
+  const log = readFileSync(join(cli.dir, "opencode-post.log"), "utf8");
+  assert.match(log, /opencode closed before posting it\nChat from Claude: second\n/);
+  assert.doesNotMatch(log, /first/);
 });
 
 test("outside a zmx session it does nothing", async () => {

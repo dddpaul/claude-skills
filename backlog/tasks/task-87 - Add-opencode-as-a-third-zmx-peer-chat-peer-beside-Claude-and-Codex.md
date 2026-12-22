@@ -4,7 +4,7 @@ title: Add opencode as a third zmx-peer-chat peer beside Claude and Codex
 status: In Progress
 assignee: []
 created_date: '2026-12-22T10:40:40Z'
-updated_date: '2026-12-22T14:42:35Z'
+updated_date: '2026-12-22T14:59:40Z'
 labels: []
 dependencies:
   - TASK-86
@@ -121,4 +121,16 @@ Live check (AC #9), 2026-12-22, with the user's OK: opencode 2.5.1 (GitHub relea
 - A message sent while opencode's turn ran sleep 20 was delivered and queued: DONE-A (the running turn) arrived at 17:41:46, then PONG-OC-2 at 17:41:51; the turn was not interrupted. opencode-post.log stayed empty.
 - Observed: the pane stays on the home screen; the posted session is not shown. README now says so.
 - Both sessions killed with zmx kill; no test session or process left; the scratch config copy and the download removed; transcripts left in ~/zpc-oc-test/xdg/data. Recorded in design/zmx-peer-chat.md, 'opencode on the box (TASK-87)'.
+
+Commit: `f8afcd8` - task-87: record the opencode live check on the box
+
+Review 1 (task-reviewer at f8afcd8): CHANGES REQUESTED, 7 blocking, 5 minor. Fixed:
+- B1: a send through a record now drops the service's own ZMX_DIR/ZPC_ZMX/ZPC_ZMX_EXTRA when the record has none (opencode.apply_record_env), with tests.
+- B2: the TUI half writes again, before each wait, a session record that failed (pane not registered yet); Node test.
+- B3: mail the wait took but the client closed before posting goes to opencode-post.log; Node test.
+- B4: design/zmx-peer-chat.md counts four Codex rules, names opencode for the launcher, adds the opencode install risk.
+- B5: design/zmx-peer-chat-opencode.md has a 'Changed after approval' section listing the refinements made after the user approved the note, with reasons; reported to the user with the result.
+- B6: the design note and opencode's SKILL.md reflowed to one line per paragraph (words unchanged, checked by script).
+- B7: AC #9 is box-only. The reviewer cannot re-run it: ssh credentials are hidden from its sandbox, and a box run needs the user's OK. The run was done in this session with the user's explicit OK, on f8afcd8's parent code (88cffb7); its record is in design/zmx-peer-chat.md, 'opencode on the box (TASK-87)'. The review fixes B1-B3 came after it and are covered by unit and Node tests, not by a second box run.
+- Minor: m1 note says top-level session; m2 Files table lists zpc/opencode.py and register.py as unchanged; m3 a test for a new (not adopted) opencode registration; m4 the AC #2 test derives the group from the shared directory; m5 the shared README section says 'agents' and names opencode's transcript, mirrored in agent-chat's README.
 <!-- SECTION:NOTES:END -->
