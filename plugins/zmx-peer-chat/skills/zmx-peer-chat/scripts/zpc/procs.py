@@ -1,4 +1,4 @@
-"""Process helpers: is a pid alive, and which claude process owns this command."""
+"""Process helpers: is a pid alive, and which agent process owns this command."""
 
 from __future__ import annotations
 
@@ -8,6 +8,9 @@ import os
 # runs as claude.exe, the Agent SDK's bundled binary (Happy's remote mode) as
 # claude.
 CLAUDE_NAMES = {"claude", "claude.exe"}
+# argv[0] basename of the opencode terminal client, whose TUI plugin starts
+# opencode's wait.
+OPENCODE_NAMES = {"opencode"}
 
 
 def pid_alive(pid: int) -> bool:
@@ -41,6 +44,17 @@ def _argv0(pid: int, proc: str) -> str:
     return raw.split(b"\0", 1)[0].decode(errors="replace")
 
 
+def _ancestor(names: set[str], start: int | None, proc: str) -> int | None:
+    pid = os.getppid() if start is None else start
+    seen: set[int] = set()
+    while pid and pid > 1 and pid not in seen:
+        seen.add(pid)
+        if os.path.basename(_argv0(pid, proc)) in names:
+            return pid
+        pid = _parent(pid, proc) or 0
+    return None
+
+
 def claude_ancestor(start: int | None = None, proc: str = "/proc") -> int | None:
     """Return the pid of the nearest Claude Code process above ``start``.
 
@@ -52,11 +66,17 @@ def claude_ancestor(start: int | None = None, proc: str = "/proc") -> int | None
         start: The pid to start from; defaults to this process's parent.
         proc: The procfs mount, overridable for tests.
     """
-    pid = os.getppid() if start is None else start
-    seen: set[int] = set()
-    while pid and pid > 1 and pid not in seen:
-        seen.add(pid)
-        if os.path.basename(_argv0(pid, proc)) in CLAUDE_NAMES:
-            return pid
-        pid = _parent(pid, proc) or 0
-    return None
+    return _ancestor(CLAUDE_NAMES, start, proc)
+
+
+def opencode_ancestor(start: int | None = None, proc: str = "/proc") -> int | None:
+    """Return the pid of the nearest opencode process above ``start``.
+
+    The opencode TUI plugin runs its wait as a child of the terminal client
+    in the pane; that client is the wait's owner.
+
+    Args:
+        start: The pid to start from; defaults to this process's parent.
+        proc: The procfs mount, overridable for tests.
+    """
+    return _ancestor(OPENCODE_NAMES, start, proc)

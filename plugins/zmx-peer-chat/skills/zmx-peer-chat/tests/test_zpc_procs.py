@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import zpc_fakes  # noqa: F401 - puts the zpc package on sys.path
 
-from zpc.procs import claude_ancestor
+from zpc.procs import claude_ancestor, opencode_ancestor
 
 
 def _proc(root: Path, pid: int, ppid: int, comm: str, argv0: str) -> None:
@@ -43,3 +43,12 @@ def test_no_claude_above_is_none(tmp_path: Path) -> None:
     _proc(tmp_path, 20, 10, "python3", "python3")
     assert claude_ancestor(20, str(tmp_path)) is None
     assert claude_ancestor(99, str(tmp_path)) is None
+
+
+def test_finds_the_opencode_client_above_its_wait(tmp_path: Path) -> None:
+    # The TUI plugin runs the wait as a child of the terminal client.
+    _proc(tmp_path, 10, 1, "bash", "/bin/bash")
+    _proc(tmp_path, 20, 10, "opencode", "/opt/opencode/bin/opencode")
+    _proc(tmp_path, 30, 20, "python3", "python3")
+    assert opencode_ancestor(30, str(tmp_path)) == 20
+    assert claude_ancestor(30, str(tmp_path)) is None

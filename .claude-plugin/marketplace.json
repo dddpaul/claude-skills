@@ -25,7 +25,7 @@
     {
       "name": "zmx-peer-chat",
       "source": "./plugins/zmx-peer-chat",
-      "description": "Box-local peer chat between Claude Code and Codex, each in its own zmx session on the same Linux box: Claude sends with codex queue by thread UUID, Codex sends into Claude's mailbox, and a hook-run wait wakes Claude in both Happy modes. Ships a Claude skill, a Codex skill, the launcher's register helper and example Codex rules."
+      "description": "Box-local peer chat between Claude Code, Codex and opencode, each in its own zmx session in the same project directory on the same Linux box: messages to Codex go through codex queue by thread UUID, messages to Claude and opencode into their mailboxes; a hook-run wait wakes Claude in both Happy modes. Ships a Claude skill, a Codex skill, an opencode plugin and skill, the launcher's register helper and example Codex rules."
     },
     {
       "name": "agent-chat",

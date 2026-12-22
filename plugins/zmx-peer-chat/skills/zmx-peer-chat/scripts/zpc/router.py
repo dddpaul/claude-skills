@@ -1,4 +1,4 @@
-"""Route one message to the peer: ``codex queue`` for Codex, the mailbox for Claude."""
+"""Route one message to a peer: ``codex queue`` for Codex, a mailbox for Claude and opencode."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from .common import (
     LABEL_PROTO,
     LABEL_ROLE,
     LABEL_THREAD,
+    MAILBOX_ROLES,
     PROTO,
     ROLES,
     SENDER_NAMES,
@@ -86,7 +87,7 @@ def registered(sessions: dict[str, Session], name: str) -> Session:
 
 
 def find_peer(sessions: dict[str, Session], me: Session, role: str) -> Session:
-    """Return the one session of ``role`` that shares ``me``'s pair id.
+    """Return the one session of ``role`` in ``me``'s group (its pair id).
 
     Raises:
         ZpcError: When there is none, more than one, or it speaks another
@@ -151,18 +152,27 @@ def send(
     zmx: Zmx,
     root: Path,
     codex_queue: CodexQueue = run_codex_queue,
+    expect: str | None = None,
 ) -> str:
-    """Send ``raw`` from this session to its ``to`` peer; return queued or delivered."""
+    """Send ``raw`` from this session to its ``to`` peer; return queued or delivered.
+
+    ``expect`` names the role this session must have: opencode's tool sends
+    from the session its record names, which must be an opencode session.
+    """
     sessions = zmx.sessions()
     me = find_me(sessions, session)
     mine = me.labels[LABEL_ROLE]
+    if expect is not None and mine != expect:
+        raise ZpcError(
+            f"{me.name} is the {mine} side, not the {expect} side; nothing was sent"
+        )
     if to == mine or to not in ROLES:
         raise ZpcError(f"cannot send to {to!r} from the {mine} side", 2)
     label = f"Chat from {SENDER_NAMES[mine]}: "
     text = clean_text(raw, label)
     peer = find_peer(sessions, me, to)
-    if to == "claude":
-        box = Mailbox(root, me.labels[LABEL_PAIR])
+    if to in MAILBOX_ROLES:
+        box = Mailbox(root, me.labels[LABEL_PAIR], to)
         box.deliver(label + text, mine, peer.labels[LABEL_INC])
         return "delivered" if box.waiting() else "queued"
     thread = peer.labels.get(LABEL_THREAD, "")

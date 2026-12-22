@@ -4,7 +4,7 @@ title: Add opencode as a third zmx-peer-chat peer beside Claude and Codex
 status: In Progress
 assignee: []
 created_date: '2026-12-22T10:40:40Z'
-updated_date: '2026-12-22T14:02:01Z'
+updated_date: '2026-12-22T14:17:38Z'
 labels: []
 dependencies:
   - TASK-86
@@ -82,13 +82,13 @@ If anything is unclear or any check fails: STOP and ask the user. Do NOT start w
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A design note in this repo covers group addressing, compatibility with existing two-agent pairs and zpc.proto, how opencode registers, receives and sends, and which opencode version it targets; the user's approval of it is recorded in the task notes before any code change
-- [ ] #2 A test using the zmx fakes in tests/zpc_fakes.py shows zmx-peer-chat register --role opencode labelling an opencode session, and zmx-peer-chat status in it showing the Claude and the Codex registered for the same directory
-- [ ] #3 A test shows zmx-peer-chat send --to opencode from Claude's session delivering the message to opencode
-- [ ] #4 Tests show opencode's send path delivering to Claude and to Codex, each message labelled 'Chat from opencode: '
-- [ ] #5 A Claude and Codex pair with no opencode keeps working: the existing tests pass, and any change to them is justified in the task notes
-- [ ] #6 opencode's skill requires a reply to every Claude message, as TASK-86 requires of Codex, and Claude's skill still does not answer closing acknowledgements
-- [ ] #7 plugins/zmx-peer-chat/README.md lists what a host installs for opencode's side (plugin and skill paths, opencode version) and the register command a launcher runs for opencode
-- [ ] #8 Both plugin.json files carry the new minor version, uv run ruff check . passes, and uv run pytest passes except the known always-red ak-style test_decision_tree_helper (its Node modules are not vendored)
+- [x] #2 A test using the zmx fakes in tests/zpc_fakes.py shows zmx-peer-chat register --role opencode labelling an opencode session, and zmx-peer-chat status in it showing the Claude and the Codex registered for the same directory
+- [x] #3 A test shows zmx-peer-chat send --to opencode from Claude's session delivering the message to opencode
+- [x] #4 Tests show opencode's send path delivering to Claude and to Codex, each message labelled 'Chat from opencode: '
+- [x] #5 A Claude and Codex pair with no opencode keeps working: the existing tests pass, and any change to them is justified in the task notes
+- [x] #6 opencode's skill requires a reply to every Claude message, as TASK-86 requires of Codex, and Claude's skill still does not answer closing acknowledgements
+- [x] #7 plugins/zmx-peer-chat/README.md lists what a host installs for opencode's side (plugin and skill paths, opencode version) and the register command a launcher runs for opencode
+- [x] #8 Both plugin.json files carry the new minor version, uv run ruff check . passes, and uv run pytest passes except the known always-red ak-style test_decision_tree_helper (its Node modules are not vendored)
 - [ ] #9 On the box, in throwaway zmx sessions with a recognisable prefix in a scratch directory, a real opencode of the version the design note targets, with this branch's opencode plugin and skill installed for the test only, receives a zmx-peer-chat send --to opencode from Claude's session and answers back through its send path, labelled 'Chat from opencode: '; the opencode version and the observed result are recorded in the task notes, and the throwaway sessions are killed afterwards
 <!-- AC:END -->
 
@@ -100,4 +100,16 @@ Handoff gate: yellow, clarified by the user (2026-12-22): AC #9 added (a live ch
 Plan: design note design/zmx-peer-chat-opencode.md first (target opencode 1.18.35, the box's version: TUI plugin listed in tui.json, sends through the shell tool with the pane's ZMX_SESSION, opencode mailbox under <root>/<pair>/opencode/, PROTO stays 1). Stop for the user's approval; then code, tests (Python fakes + node:test), README and design doc, 0.3.0, live check on the box (AC #9) after asking the user about sessions, review, merge, push, tell mycloud.
 
 Design approved by the user on 2026-12-22: design/zmx-peer-chat-opencode.md, revised for opencode 2.x at the user's request (first draft targeted 1.18.35; the user wants the box upgraded). Target version chosen by the user: opencode 2.5.1, the Mac's version. Receiving: TUI half in the pane, wait on opencode's mailbox, prompt with delivery queue. Sending: server half's zmx_peer_chat tool through per-session records. PROTO stays 1. Reply rules: Claude always owed a reply by Codex and opencode; Codex and opencode do not owe each other every reply.
+
+Commit: `96ddc69` - task-87: design note for opencode as a third zmx-peer-chat peer
+
+Existing test changed (AC #5): test_zpc_register.py::test_bad_arguments_exit_2 used 'opencode' as its example of an unknown role; opencode is now a valid role, so the example is 'gemini'. The test still checks that an unknown role exits 2.
+
+Implementation (2026-12-22):
+- Python: ROLES/MAILBOX_ROLES/SENDER_NAMES/TESTED_OPENCODE in common.py; per-role Mailbox (opencode at <root>/<pair>/opencode/); opencode_ancestor; opencode.py session records; router delivers to opencode's mailbox and refuses a record whose session is not the opencode side; cli: --role/--to take opencode, send --opencode-session, opencode-record, wait --json, role-aware wait/waiting/collect, hook note 'zmx-peer-chat: peer mail.', status 'opencode waiting'.
+- opencode/: TUI half, server half (zmx_peer_chat tool), skill, Node tests (11) run from pytest via test_zpc_opencode_js.py.
+- Skills: Claude's names opencode as a second peer (still no reply to closing lines); Codex's takes Chat from opencode and replies --to opencode, no forced replies between Codex and opencode; rules gain send --to opencode --message-file.
+- Docs: plugin README (group, opencode install table, tested 2.5.1), root README, marketplace description, design/zmx-peer-chat.md contract. The shared 'agent-chat or zmx-peer-chat?' section changed ('Who talks' row and the box row), so agent-chat's README mirrors it and agent-chat goes to 0.6.4 (its version test too).
+- Design note refined to match the code: the TUI half retries a failed wait with a growing pause (the helper labels in the background, so opencode can start first) instead of stopping; records hold PATH and not ZPC_MAIL_DIR (records live under the mail root, so service and panes must share it); the tool passes --opencode-session ids and the CLI reads the record; the pane re-records a session whenever it shows it again.
+- Checks: uv run ruff check . clean; uv run pytest 793 passed, 1 failed (test_decision_tree_helper, the known un-vendored one), then 202 zmx-peer-chat tests after one more test.
 <!-- SECTION:NOTES:END -->

@@ -1,7 +1,7 @@
 {
   "name": "zmx-peer-chat",
-  "version": "0.2.5",
-  "description": "Box-local peer chat with a Claude Code session in another zmx session on the same Linux box: send to Claude through its mailbox, receive Claude's messages as queued turns.",
+  "version": "0.3.0",
+  "description": "Box-local peer chat with the Claude Code and opencode sessions of the same project directory, each in its own zmx session on the same Linux box: send to them through their mailboxes, receive their messages as queued turns.",
   "author": {
     "name": "Pavel Derendyaev",
     "email": "dddpaul@gmail.com"

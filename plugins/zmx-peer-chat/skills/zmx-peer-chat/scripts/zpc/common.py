@@ -12,6 +12,9 @@ PROTO = "1"
 
 # The codex-cli version the daemon client was tested with (design/zmx-peer-chat.md).
 TESTED_CODEX_CLI = "0.179.0"
+# The opencode version the opencode plugin halves were tested with; nothing
+# enforces it at run time (design/zmx-peer-chat-opencode.md).
+TESTED_OPENCODE = "2.5.1"
 
 LABEL_PAIR = "zpc.pair"
 LABEL_ROLE = "zpc.role"
@@ -19,8 +22,11 @@ LABEL_INC = "zpc.inc"
 LABEL_PROTO = "zpc.proto"
 LABEL_THREAD = "zpc.thread"
 
-ROLES = ("claude", "codex")
-SENDER_NAMES = {"claude": "Claude", "codex": "Codex"}
+ROLES = ("claude", "codex", "opencode")
+# The roles that receive through a mailbox under the mail root; Codex receives
+# through `codex queue` instead.
+MAILBOX_ROLES = ("claude", "opencode")
+SENDER_NAMES = {"claude": "Claude", "codex": "Codex", "opencode": "opencode"}
 
 # zmx label values may hold only these characters; session names are held to
 # the same set so they can never smuggle a path or an option.

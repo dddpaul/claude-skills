@@ -84,8 +84,9 @@ The plugin therefore has two halves. Both import only Node builtins.
    It posts with `ctx.client.session.prompt({ sessionID, text, delivery: "queue" })`, so a running turn is not
    interrupted. The user's draft in the input box is never touched.
 3. The TUI half starts the next wait at once. On `busy` (another wait already runs for this mailbox) it tries again
-   after a pause. If the session is not registered, it stops quietly, so opencode outside a registered session
-   behaves exactly as without the plugin.
+   after a pause. If the wait fails, as it does while the session is not registered yet (the register helper labels
+   it in the background, so opencode may start first), it tries again after a second, doubling the pause up to a
+   minute, and shows nothing. Outside a zmx session it does nothing at all.
 
 The sender learns `delivered` when opencode's wait runs, and `queued` when it does not: opencode is not running, or
 the TUI half is not loaded. Queued mail waits for the next wait in the same incarnation; mail for an earlier
@@ -106,13 +107,17 @@ would name whichever pane started the service. So the server half adds a tool:
 zmx_peer_chat({ to: "claude" | "codex", message: "..." })
 ```
 
-1. Whenever the TUI half shows a session or posts into one, it writes that session's record:
+1. Whenever the pane shows another session, or the TUI half posts into one it did not record last, it writes that
+   session's record with `zmx-peer-chat opencode-record --opencode-session <id>`:
    `<root>/opencode-sessions/<opencode session id>`, mode 0600. The record holds:
    - the pane's zmx session name;
-   - the environment the router needs to find it: `ZMX_DIR`, `ZPC_ZMX`, `ZPC_ZMX_EXTRA`, `ZPC_MAIL_DIR`, when set.
-2. The tool reads the record of the calling session, or of its nearest parent that has one (a subagent's session).
-   It then runs `zmx-peer-chat send --session <zmx session> --to <to> --stdin`, with the record's environment and
-   the message on stdin.
+   - the environment the router needs to find it: `ZMX_DIR`, `ZPC_ZMX`, `ZPC_ZMX_EXTRA` and `PATH`, when set.
+     `ZPC_MAIL_DIR` is not recorded: the records are found under the mail root, so the service and the panes must
+     share it.
+2. The tool runs `zmx-peer-chat send --to <to> --stdin --opencode-session <id> [--opencode-session <parent> …]`,
+   naming the calling session and its parents, nearest first, with the message on stdin. The command reads the
+   first of those records that exists (a subagent's session sends from its parent's pane), and sends from the
+   record's zmx session with the record's environment.
 3. The router checks, as now, that this session is registered, and adds the label `Chat from opencode: `. Its answer
    (`delivered`, `queued` or a refusal) becomes the tool's result. A refusal is thrown as the tool's error, so
    nothing is reported as sent.

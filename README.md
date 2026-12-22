@@ -173,14 +173,15 @@ read on onedrive
 
 *Plugin: zmx-peer-chat*
 
-Peer chat between a Claude Code session and a Codex session on the same Linux box, each in its own zmx session started by the box launcher, without agterm and without a connection back to the Mac. Claude sends with `codex queue` by the Codex thread's UUID, and only while the Codex pane shows that thread; Codex sends into Claude's private mailbox, and a wait run by the plugin's hooks wakes Claude in both Happy modes. The plugin ships a Claude skill, a Codex skill (installed with `codex plugin marketplace add`), a register helper for the launcher and an example Codex rules file. The contract and the box demonstrations are in `design/zmx-peer-chat.md`. Which of the two chat plugins to use, and what agent-chat borrows from this one: [agent-chat or zmx-peer-chat?](plugins/zmx-peer-chat/README.md#agent-chat-or-zmx-peer-chat).
+Peer chat between a Claude Code session, a Codex session and, optionally, an opencode session in the same project directory on the same Linux box, each in its own zmx session started by the box launcher, without agterm and without a connection back to the Mac. A message to Codex goes through `codex queue` by the Codex thread's UUID, and only while the Codex pane shows that thread; a message to Claude or opencode goes into that agent's private mailbox. A wait run by the plugin's hooks wakes Claude in both Happy modes, and opencode's plugin posts its mail into the session on screen. The plugin ships a Claude skill, a Codex skill (installed with `codex plugin marketplace add`), an opencode plugin and skill (tested with opencode 2.5.1), a register helper for the launcher and an example Codex rules file. The contract and the box demonstrations are in `design/zmx-peer-chat.md`. Which of the two chat plugins to use, and what agent-chat borrows from this one: [agent-chat or zmx-peer-chat?](plugins/zmx-peer-chat/README.md#agent-chat-or-zmx-peer-chat).
 
-**Usage**: In a registered pair, ask either agent to chat with the other; messages arrive labelled `Chat from Claude:` / `Chat from Codex:`.
+**Usage**: In a registered group, ask any agent to chat with another; messages arrive labelled `Chat from Claude:`, `Chat from Codex:` or `Chat from opencode:`.
 
 **Example**:
 ```
 chat with codex about the failing test
 talk to claude about this diff
+ask opencode what it thinks of the plan
 ```
 
 ### agent-chat
@@ -281,6 +282,11 @@ claude-skills/
     │   │   └── rules/zmx-peer-chat.rules         # Example Codex prefix rules
     │   ├── codex-skills/zmx-peer-chat/
     │   │   └── SKILL.md                          # Codex side
+    │   ├── opencode/
+    │   │   ├── zmx-peer-chat.js                  # opencode server half: the zmx_peer_chat tool
+    │   │   ├── zmx-peer-chat-tui.js              # opencode TUI half: receives into the session
+    │   │   ├── skills/zmx-peer-chat/SKILL.md     # opencode side
+    │   │   └── tests/                            # Node tests with a fake opencode context
     │   └── skills/zmx-peer-chat/
     │       ├── SKILL.md                          # Claude side
     │       ├── scripts/zpc/                      # Router, mailbox, register helper, daemon client

@@ -880,7 +880,7 @@ def test_session_that_never_appears_gets_no_label(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("role", "session", "code"),
-    [("opencode", "w-x", 2), ("claude", "-x", 2), ("claude", "a/b", 2)],
+    [("gemini", "w-x", 2), ("claude", "-x", 2), ("claude", "a/b", 2)],
 )
 def test_bad_arguments_exit_2(
     tmp_path: Path, role: str, session: str, code: int
