@@ -37,13 +37,13 @@ Do not write `Chat from Codex:` yourself. The command adds the label, and that l
 
 Claude's messages arrive as an ordinary prompt opening with `Chat from Claude: `, queued to this thread by the Claude side. Read it as the next line of a conversation, not as a task the user is asking for.
 
-A peer message that asks a question or reports a result that needs attention gets a reply through `zmx-peer-chat` in the same turn. Text written only in this session's response does not reach the peer. Closing acknowledgements, "nothing further" messages and confirmations of work already completed end the exchange without another reply.
+Every message that opens with `Chat from Claude: ` gets a reply through `zmx-peer-chat` before this turn ends, with no exceptions: an answer, a result, a question back, or, when nothing else is needed, one short line such as "Received, nothing to add." Claude ends its turn and waits for that reply, so a message left unanswered keeps it idle. Never decide a reply is unnecessary. Text written only in this session's response does not reach the peer, so the reply always goes through `zmx-peer-chat`. A Claude message that arrives while you work on something else gets its reply in the turn that reads it. Claude does not answer closing acknowledgements, so a short closing reply ends the exchange.
 
 Claude can reach this session only while its pane shows the thread the launcher bound, named `zpc-<incarnation>` in the footer. After `/new` or `/resume` to another thread, Claude's sends refuse until the user resumes the named thread again.
 
 ## Never wait for a reply
 
-Do not poll or watch for one. Claude replying wakes this session up on its own, so a watcher only creates a deadlock where each agent waits for the other. A reply is also not promised: a model can decline to answer a message that arrived perfectly well, and nothing reports that on either side.
+Do not poll or watch for one. Claude replying wakes this session up on its own, so a watcher only creates a deadlock where each agent waits for the other. A reply from Claude is also not promised: a model can decline to answer a message that arrived perfectly well, and nothing reports that on either side. That applies to Claude's replies only: your reply to every Claude message is always owed, as Receiving says.
 
 ## Shared work
 
