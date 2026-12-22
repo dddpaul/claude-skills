@@ -1,10 +1,10 @@
 ---
 id: TASK-87
 title: Add opencode as a third zmx-peer-chat peer beside Claude and Codex
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-22T10:40:40Z'
-updated_date: '2026-12-22T15:10:47Z'
+updated_date: '2026-12-22T15:18:21Z'
 labels: []
 dependencies:
   - TASK-86
@@ -139,4 +139,10 @@ Commit: `cdf6b0b` - task-87: address review: record env, record retry, unposted 
 Review 2 (task-reviewer at cdf6b0b): CHANGES REQUESTED, 2 blocking, rest confirmed fixed. Fixed:
 - R1: a failed session record is now tried again on its own timer (from the 500 ms look timer, pause doubling from 1 s up to a minute), so it no longer waits for a running wait to end; the before-wait retry is gone. Node test 'a failed record is tried again while a wait runs'; the reviewer's repro (label lands between a failed record and the next wait) now ends with 1 successful record instead of 0.
 - R2: design/zmx-peer-chat.md: the Architecture text points to the group and the opencode side; the diagram's rules count is 4 and its launcher line names opencode (diagram width unchanged); 'Four things marked [prov]'.
+
+Commit: `a73ec7f` - task-87: retry a failed opencode record during a wait; contract architecture names the group
+
+Review: APPROVED a73ec7fe2fabb000734119435da94f57662604d3
+
+Done (2026-12-22): review 3 APPROVED at a73ec7f (0 blocking). Two minor findings left as they are, to avoid a change after the reviewed commit: the header comment at opencode/zmx-peer-chat-tui.js:16 is 150 characters (not reflowed), and design/zmx-peer-chat.md known risk 3 still says 'the register call, which both sides need' while its first bullet says 'All sides'. Final checks at a73ec7f: uv run ruff check . clean; uv run pytest 796 passed, 1 failed (test_decision_tree_helper, the known one); Node 14/14. Follow-up: settle the conflict between this repo's CLAUDE.md 'wrap lines at 120 characters' and the reviewer's R-DOCS-3 (one line per paragraph), which every other doc here follows.
 <!-- SECTION:NOTES:END -->
