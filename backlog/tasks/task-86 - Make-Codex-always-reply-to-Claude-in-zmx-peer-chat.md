@@ -1,17 +1,17 @@
 ---
 id: TASK-86
 title: Make Codex always reply to Claude in zmx-peer-chat
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-22T10:19:30Z'
-updated_date: '2026-12-22T11:54:41Z'
-field_updated_at:
-  status: '2026-12-22T11:47:03.909Z'
-  content: '2026-12-22T11:54:41.228Z'
+updated_date: '2026-12-22T11:56:38Z'
 labels: []
 dependencies: []
 priority: medium
 ordinal: 86000
+field_updated_at:
+  status: '2026-12-22T11:47:03.909Z'
+  content: '2026-12-22T11:54:41.228Z'
 workflow_history:
   - at: '2026-12-22T11:47:03Z'
     from: To Do
@@ -78,7 +78,7 @@ If anything is unclear or any check fails: STOP and ask the user. Do NOT start w
 - [x] #5 git diff master shows no change to plugins/zmx-peer-chat/skills/zmx-peer-chat/SKILL.md (Claude still does not answer closing acknowledgements)
 - [x] #6 plugins/zmx-peer-chat/.codex-plugin/plugin.json and plugins/zmx-peer-chat/.claude-plugin/plugin.json both have version 0.2.5
 - [x] #7 uv run ruff check . and uv run pytest pass
-- [ ] #8 origin/master carries version 0.2.5 in plugins/zmx-peer-chat/.codex-plugin/plugin.json
+- [x] #8 origin/master carries version 0.2.5 in plugins/zmx-peer-chat/.codex-plugin/plugin.json
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -93,4 +93,6 @@ Plan: rewrite the Codex skill's Receiving paragraph after the Mac wording (zmx-p
 Review: APPROVED a884b28962fd248754558d1c370f6d95e13a79e2
 
 Implemented: Codex skill Receiving paragraph now owes a reply through zmx-peer-chat to every 'Chat from Claude: ' message, with a short closing line when nothing else is needed; 'a reply is not promised' narrowed to Claude's replies. Version 0.2.5 in both manifests and design/zmx-peer-chat.md:127. ruff clean; pytest 757 passed, 1 failed (pre-existing ak-style test_decision_tree_helper: pptxgenjs not vendored in tests/node_modules). Merged to local master. NOT Done: AC #8 is open because git push from the container fails with 'Host key verification failed'. From the host run 'git push origin master', check AC #8, then set Done.
+
+AC #8: the orchestrator's end-of-run push from the host put a323ffd on origin/master; git show origin/master:plugins/zmx-peer-chat/.codex-plugin/plugin.json reads version 0.2.5. Final checks on the host: ruff clean, pytest as in the run (only the known test_decision_tree_helper failure).
 <!-- SECTION:NOTES:END -->
