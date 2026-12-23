@@ -1,3 +1,5 @@
 {
-  "pluginHooks": true
+  "pluginHooks": true,
+  "sharedBacklog": true,
+  "checks": "uv run ruff check . && uv run pytest -q --deselect plugins/presentation/skills/ak-style/scripts/tests/test_decision_tree_helper.py"
 }
