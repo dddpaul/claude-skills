@@ -1,10 +1,10 @@
 ---
 id: TASK-88
 title: Upgrade Ralph infrastructure to plugin 0.27.1
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T06:58:56Z'
-updated_date: '2026-12-23T08:17:58Z'
+updated_date: '2026-12-23T08:27:10Z'
 labels: []
 dependencies: []
 priority: medium
@@ -38,4 +38,8 @@ Upgrade (ralph-init 0.27.1 Upgrade Mode) outcomes: .devcontainer/devcontainer.js
 Checks: managed-file-drift.sh check . exits 0 with no output; all six Dockerfile checks exit 0; scripts/shared-backlog.sh is byte-identical to the plugin shim; shared-backlog.sh check-dupes exits 0. Preflight (ralph.sh true --tasks 88, with TASK-88 set to To Do for the run and back) prints only the 'plugin guards are best effort' and 'autonomous task creation is refused' notices, then OK. uv run ruff check . passes; uv run pytest -q: 796 passed, 1 failed (the known test_decision_tree_helper baseline).
 
 Devcontainer check: devcontainer up --workspace-folder . --remove-existing-container exited 0 (outcome success, firewall verification passed; the npm step re-ran with the pin). devcontainer exec --workspace-folder . sh -c 'backlog --version; claude --version; uv --version; node --version' printed 1.57.4, 2.1.283 (Claude Code), uv 0.12.19, v24.24.0. docker image inspect label dev.ralph.backlog-md-version = 1.57.4.
+
+Commit: `cf04520` - task-88: upgrade Ralph infrastructure to plugin 0.27.1, pin backlog.md, opt into the shared backlog
+
+Review: APPROVED cf04520651ab6bd97f485dcafc4ed7a51dff90f8 (task-reviewer: 7/7 AC met, 0 blocking, 0 minor). Final checks: ruff passes; the marker's checks command gives 796 passed, 1 deselected; managed-file-drift.sh check exits 0.
 <!-- SECTION:NOTES:END -->
