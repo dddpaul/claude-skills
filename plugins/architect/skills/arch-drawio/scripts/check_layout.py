@@ -23,8 +23,9 @@ read or ``--page`` names no page of it. Rules:
   the route, ``y`` across it, then the ``offset`` point, aligned by ``align``,
   ``verticalAlign`` and the ``spacing`` keys; a free text cell's label moves
   with ``labelPosition`` and ``verticalLabelPosition``. Ellipses, rhombuses
-  and rounded or rotated rectangles count with their drawn outline, other
-  shapes as their rectangle;
+  (also palette shapes with ``perimeter=ellipsePerimeter`` or
+  ``rhombusPerimeter``) and rounded or rotated rectangles count with their
+  drawn outline, other shapes as their rectangle;
 - ``text-padding`` (with ``--png``, an export of page N, ``--page``, default 1):
   the first text pixel is closer than 12px to the left or 8px to the top of its
   box.
@@ -83,6 +84,7 @@ JETTY = 10
 JETTY_AUTO = 20
 CYLINDER_LID = 15
 ARC_PERCENT = 15
+LINE_ARCSIZE = 20  # draw.io's arcSize with absoluteArcSize=1, a diameter in px
 CURVE_STEPS = 8  # points per quarter of a curve in a shape's outline
 
 FRAMELESS = ("text", "group", "edgeLabel", "image")
@@ -1005,26 +1007,35 @@ def _corner_radius(cell: Cell) -> float:
     """Return the corner radius draw.io gives a rounded rectangle."""
     if cell.style.get("rounded") != "1":
         return 0.0
-    box, arc = cell.box, cell.number("arcSize", ARC_PERCENT)
+    box = cell.box
     if cell.style.get("absoluteArcSize") == "1":
+        arc = cell.number("arcSize", LINE_ARCSIZE)
         return min(box.w / 2, box.h / 2, arc / 2)
-    return min(box.w, box.h) * arc / 100
+    return min(box.w, box.h) * cell.number("arcSize", ARC_PERCENT) / 100
 
 
 def _outline(cell: Cell) -> list[tuple[Point, Point]]:
     """Return the line a shape draws as segments on the page.
 
-    Ellipses and rhombuses keep their shape and rounded rectangles their
-    corners; any other shape counts as its rectangle. Rotation is applied.
+    Ellipses and rhombuses keep their shape, also a palette shape whose
+    perimeter is one (``perimeter=ellipsePerimeter``, ``rhombusPerimeter``), and
+    rounded rectangles their corners; any other shape counts as its rectangle.
+    Rotation is applied.
     """
     box = cell.box
     (cx, cy), rx, ry = box.centre, box.w / 2, box.h / 2
-    shape = cell.style.get("shape", "")
-    if "ellipse" in cell.style or shape in ("ellipse", "doubleEllipse"):
+    shape, perimeter = cell.style.get("shape", ""), cell.style.get("perimeter", "")
+    if (
+        "ellipse" in cell.style
+        or shape in ("ellipse", "doubleEllipse")
+        or perimeter == "ellipsePerimeter"
+    ):
         n = 4 * CURVE_STEPS
         turns = (2 * pi * i / n for i in range(n))
         points = [(cx + rx * cos(a), cy + ry * sin(a)) for a in turns]
-    elif "rhombus" in cell.style or shape == "rhombus":
+    elif (
+        "rhombus" in cell.style or shape == "rhombus" or perimeter == "rhombusPerimeter"
+    ):
         points = [(cx, box.y0), (box.x1, cy), (cx, box.y1), (box.x0, cy)]
     else:
         r = _corner_radius(cell)

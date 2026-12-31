@@ -3,11 +3,11 @@ id: TASK-97
 title: >-
   Match draw.io outlines for perimeter-styled shapes and the absolute arc
   default
-status: To Do
+status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T21:08:00Z'
+updated_date: '2026-12-31T21:12:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -28,11 +28,19 @@ This repo is public: generic rules only, no project or company names.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A test: a label in a bounding-box corner of an 80x80 shape=mxgraph.bpmn.event;perimeter=ellipsePerimeter cell gets no label-overlap finding, and a label across its outline gets one
-- [ ] #2 A test: the same two cases for an 80x80 shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter cell
-- [ ] #3 A test: _corner_radius of rounded=1;absoluteArcSize=1 without arcSize is 10 on a 200x100 box, 15 with arcSize=30, and the relative default stays 15 percent of the shorter side
-- [ ] #4 The check_layout.py docstring and the label-overlap note in SKILL.md name the perimeter keys
-- [ ] #5 The three example assets in plugins/architect/skills/arch-drawio/assets still exit 0 under check_layout.py
-- [ ] #6 The architect plugin version gets a patch bump
-- [ ] #7 uv run ruff check . and uv run pytest pass
+- [x] #1 A test: a label in a bounding-box corner of an 80x80 shape=mxgraph.bpmn.event;perimeter=ellipsePerimeter cell gets no label-overlap finding, and a label across its outline gets one
+- [x] #2 A test: the same two cases for an 80x80 shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter cell
+- [x] #3 A test: _corner_radius of rounded=1;absoluteArcSize=1 without arcSize is 10 on a 200x100 box, 15 with arcSize=30, and the relative default stays 15 percent of the shorter side
+- [x] #4 The check_layout.py docstring and the label-overlap note in SKILL.md name the perimeter keys
+- [x] #5 The three example assets in plugins/architect/skills/arch-drawio/assets still exit 0 under check_layout.py
+- [x] #6 The architect plugin version gets a patch bump
+- [x] #7 uv run ruff check . and uv run pytest pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan: in _outline, read perimeter=ellipsePerimeter as an ellipse and perimeter=rhombusPerimeter as a diamond, next to the existing ellipse/rhombus keys and shape names. In _corner_radius, default arcSize to LINE_ARCSIZE (20) when absoluteArcSize=1 and keep ARC_PERCENT (15) for the relative case; the text-padding mask shares it. Tests: test_label_against_the_drawn_outline gets corner and crossing cases for an 80x80 BPMN event and gateway; a direct _corner_radius test for 200x100 boxes. Docstring and SKILL.md label-overlap note name the perimeter keys; architect patch bump.
+
+Checks: test_label_against_the_drawn_outline gains corner and crossing cases for an 80x80 shape=mxgraph.bpmn.event;perimeter=ellipsePerimeter and shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter cell; test_corner_radius covers 200x100 boxes (absolute: 10 by default, 15 with arcSize=30, 50 clamped with arcSize=400; relative: 15 by default, 30 with arcSize=30; none without rounded). All 5 perimeter/absolute-default cases fail on the old code. draw.io render (-s 2) of the four BPMN cases: the corner labels clear the circle and the diamond, the crossing labels sit on their line, as the checker reports; a rounded=1;absoluteArcSize=1 box renders a corner radius of 20.5 px at 2x (10.2 units, so arcSize 20). Examples exit 0; label-overlap findings on the earlier real diagrams unchanged (3). ruff check/format clean; architect 220 passed; full suite (host env, known deselect) 958 passed. architect 1.6.1 -> 1.6.2.
+<!-- SECTION:NOTES:END -->
