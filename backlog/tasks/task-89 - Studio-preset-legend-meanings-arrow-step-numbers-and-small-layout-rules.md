@@ -1,0 +1,63 @@
+---
+id: TASK-89
+title: 'Studio preset: legend meanings, arrow step numbers and small layout rules'
+status: To Do
+assignee: []
+created_date: '2026-12-31T11:59:08Z'
+labels: []
+dependencies: []
+priority: medium
+ordinal: 89000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Why
+
+A user reviewed seven diagrams drawn in the arch-drawio studio preset in another project, over several rounds. Several rules they needed are missing from the preset. Readers asked what the role colours mean ("what do 'checks access' and 'holds a secret' mean, why are they marked?"). A role frame was put on some boxes of a role but not on others that did the same job, so the legend was wrong. Step order on arrows had no notation, and the first step numbers covered arrowheads ("numbers on arrows must not cover the arrows").
+
+## Scope
+
+In `plugins/architect/skills/arch-drawio/references/style-studio.md`:
+
+1. **Legend.** A diagram that uses role colours carries a legend. Each colour in it has a phrase saying what it means for the reader, not just its name, e.g. "checks access: lets in or refuses", "holds a secret: password or key, not for the browser". Rule: when a role has a frame colour, every box with that role gets the frame; otherwise the legend is wrong.
+2. **Step numbers on arrows.** A circle in the arrow's colour with a white digit, about 20x20:
+   ```text
+   ellipse;aspect=fixed;html=1;fillColor=<edge colour>;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;fontFamily=IBM Plex Sans;align=center;verticalAlign=middle;
+   ```
+   It sits on a straight segment of the arrow, never on its end. The segment must be long enough that the circle keeps at least 12 px clear of the arrowhead. The same circle marks the step in a text legend inside a box.
+3. **16:9 page.** For a diagram meant for a slide: `pageWidth="1720" pageHeight="968"`; the exported PNG's aspect ratio is between 1.7 and 1.8.
+4. **Two-line label below a horizontal run.** The preset describes only a label above the line. Below: the label cell's offset is (0, 36).
+5. **Alternative path.** A dashed line in the main path's colour with `dashPattern=8 4` marks an alternative path (e.g. a direct entry that bypasses a gateway). The async dash `4 3` keeps meaning "asynchronous" only; the dashes table lists both.
+6. **Uniform elements.** Elements of one kind look alike: one naming pattern (all pods named like `portal-ui`) and the same set of facts on each (e.g. a replica count on every pod, the gateway's included).
+
+In `plugins/architect/skills/arch-drawio/SKILL.md`, "Checklist Before Output" gains the studio checks: the legend matches the frames; step circles sit on segments clear of arrowheads; elements of one kind share naming and facts.
+
+`plugins/architect/skills/arch-drawio/assets/studio-example.drawio` shows a legend with meaning phrases and at least one step circle in the new style.
+
+Out of scope:
+- Role colour values (secret vs deny, gate brightness, fills, arrow colours by path): a separate task.
+- Padding grid and text alignment inside boxes: a separate task.
+- A checker script: a separate task.
+
+## Files
+
+- `plugins/architect/skills/arch-drawio/references/style-studio.md` (exists)
+- `plugins/architect/skills/arch-drawio/SKILL.md` (exists)
+- `plugins/architect/skills/arch-drawio/assets/studio-example.drawio` (exists)
+- `plugins/architect/.claude-plugin/plugin.json` (exists): patch version bump
+
+This repo is public: generic style rules only, no project or company names.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 references/style-studio.md has a Legend section: each role colour gets a phrase saying what it means, and a role frame goes on every box with that role
+- [ ] #2 references/style-studio.md has a Step numbers section with the circle style (fillColor = edge colour, strokeColor=none, fontColor=#ffffff, fontSize=11) and the rule that the circle sits on a segment at least 12 px clear of the arrowhead
+- [ ] #3 references/style-studio.md states the 16:9 slide page (pageWidth 1720, pageHeight 968, PNG aspect 1.7-1.8) and the two-line label below a horizontal run at offset (0, 36)
+- [ ] #4 The dashes table in references/style-studio.md lists the alternative path (main path colour, dashPattern=8 4) next to async (4 3), which stays asynchronous only
+- [ ] #5 SKILL.md Checklist Before Output gains three studio checks: the legend matches the frames, step circles sit clear of arrowheads, and elements of one kind share naming and facts
+- [ ] #6 assets/studio-example.drawio contains a legend with meaning phrases and at least one step circle with strokeColor=none and fontColor=#ffffff, and still opens as valid XML (python -c 'import xml.etree.ElementTree as E; E.parse(...)')
+- [ ] #7 plugins/architect/.claude-plugin/plugin.json version is bumped by a patch; uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper failure
+<!-- AC:END -->
