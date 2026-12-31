@@ -43,6 +43,7 @@ Generate professional draw.io diagrams in XML format from architectural descript
 **Features**:
 - Grid-aligned layouts (10px grid)
 - Arrow routing with collision avoidance
+- Layout checker (`scripts/check_layout.py`) for any `.drawio` file: arrows through boxes or along frames, text that does not fit
 - Consistent color schemes
 - Container/swimlane support
 - Multiple architectural patterns (three-tier, event-driven, etc.)
@@ -223,7 +224,11 @@ claude-skills/
     │       │   │   ├── cheatsheet.md             # Quick reference for XML elements
     │       │   │   ├── agent-prompt.md           # Prompt templates and validation
     │       │   │   └── style-studio.md           # Studio style preset: palette, fonts, styles
+    │       │   ├── scripts/
+    │       │   │   └── check_layout.py           # Layout checker for .drawio files
+    │       │   ├── tests/                        # Pytest suite: examples, layout checker
     │       │   └── assets/
+    │       │       ├── fonts/                    # IBM Plex TTFs (SIL OFL) the checker measures with
     │       │       ├── studio-example.drawio     # Studio example: "Who reads what"
     │       │       ├── studio-kafka-example.drawio  # Studio example: Kafka platform
     │       │       └── studio-bpmn-example.drawio   # Studio example: BPMN order process
@@ -384,3 +389,5 @@ description: Brief description of when to use this skill
 ## License
 
 Apache License 2.0 - see [LICENSE](LICENSE) for details.
+
+The IBM Plex fonts under `plugins/architect/skills/arch-drawio/assets/fonts/` are under the SIL Open Font License 1.1 (`OFL.txt` beside them).

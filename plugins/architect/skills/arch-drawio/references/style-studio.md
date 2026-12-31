@@ -69,6 +69,17 @@ The style was first drawn as SVG. These are the decisions made when moving it to
 | Dashes | `dashPattern` counts in stroke widths, so values are given as in the spec. |
 | Stroke widths | Fractional widths (1.2, 1.5, 1.6) go straight into `strokeWidth`. |
 
+## Layout check
+
+Before output, run the checker from the skill folder and fix what it reports:
+
+```bash
+uv run scripts/check_layout.py diagram.drawio
+uv run scripts/check_layout.py diagram.drawio --png diagram.png
+```
+
+It finds arrows through boxes or closer than 12px to a frame, titles that wrap and text taller than its box. With a PNG export of the first page it also measures the gap from each frame to its text: at least 12px on the left and 8px at the top. SKILL.md explains the rules under Validation.
+
 ## Slide page
 
 For a diagram meant for a slide, set `pageWidth="1720" pageHeight="968"` on `mxGraphModel` (16:9). A PNG export is cropped to the drawing by default, so spread the content over the whole page and check the exported file: its width divided by its height is between 1.7 and 1.8.
@@ -234,11 +245,12 @@ When the order of steps matters, number the arrows. A step number is a 20x20 cir
 
 ```text
 step circle (value: 1):
-ellipse;aspect=fixed;html=1;fillColor=#1d63b8;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+ellipse;aspect=fixed;html=1;checkIgnore=1;fillColor=#1d63b8;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 ```
 
 - The circle is its own cell, drawn after the edges and centred on a straight segment of the arrow, never on its end or on a bend.
 - It keeps at least 12px clear of the arrowhead. The head is about 13px long, so the circle ends at least 25px before the arrow's tip, and a segment that carries a circle is at least 60px long.
+- `checkIgnore=1` tells the layout checker (see [Layout check](#layout-check)) that the circle sits on the arrow on purpose. draw.io ignores the key.
 - An edge label above the same segment moves up with offset (0, -10), so that it clears the circle.
 - The same circle, same colour and digit, marks the step in a text legend inside a box.
 

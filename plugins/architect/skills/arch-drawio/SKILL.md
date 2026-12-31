@@ -13,6 +13,7 @@ This skill enables AI agents to generate professional, clean draw.io diagrams in
 
 - **Cheatsheet**: See [references/cheatsheet.md](references/cheatsheet.md) for copy-paste XML snippets, color codes, and common element templates
 - **Agent Prompts**: See [references/agent-prompt.md](references/agent-prompt.md) for system/user prompt templates and validation checklist
+- **Layout checker**: Run [scripts/check_layout.py](scripts/check_layout.py) on every file before output (see [Validation](#validation))
 - **Studio preset**: See [references/style-studio.md](references/style-studio.md) for the studio palette, fonts and a style string per element kind, with examples in `assets/studio-*.drawio`
 
 ## File Format Basics
@@ -488,7 +489,7 @@ value="Line 1&#xa;Line 2&#xa;Line 3"
 1. ✅ All coordinates are multiples of 10 (studio: apart from the exception in rule 1 of Core Principles)
 2. ✅ Minimum 40px horizontal spacing between elements
 3. ✅ All arrows have explicit entry/exit points
-4. ✅ No arrow crosses through shapes
+4. ✅ No arrow crosses through shapes: run `scripts/check_layout.py` on the file before output, it exits 0 (see [Validation](#validation))
 5. ✅ Parallel arrows have different Y-levels or staggered connection points
 6. ✅ Consistent color scheme throughout
 7. ✅ All IDs are unique
@@ -502,6 +503,28 @@ With the studio preset, also check:
 12. ✅ Step circles sit on straight segments, at least 12px clear of arrowheads
 13. ✅ Elements of one kind share one naming pattern and the same set of facts
 14. ✅ Box text starts 16px from the left and 12px from the top; boxes in a zone are at least 15px from its sides and 35px below its top
+
+## Validation
+
+Run the layout checker before output. It reads any `.drawio` file and does not need the draw.io app:
+
+```bash
+uv run scripts/check_layout.py diagram.drawio
+uv run scripts/check_layout.py diagram.drawio --png diagram.png
+```
+
+The path is relative to this skill's folder. Each finding is one line, `<page>:<cell id>: <rule>: <detail>`. The exit code is 1 with findings, 0 without, 2 when a file cannot be read. Fix the findings and run it again until it exits 0.
+
+| Rule | Finds | Usual fix |
+|------|-------|-----------|
+| `along-frame` | An arrow closer than 12px to a frame it runs beside or to a box corner, or a segment shorter than 12px | Move the waypoint or the connection point, align the two boxes |
+| `through-box` | An arrow across a cell that is neither its end nor a zone around its end | Route around with waypoints |
+| `text-wrap` | A title that wraps or is wider than its box, text taller than its box | Widen or heighten the box, shorten the text |
+| `text-padding` | With `--png` only (an export of the first page): text closer than 12px to the left or 8px to the top of its box | Set `spacingLeft` and `spacingTop` |
+
+- Text is measured in IBM Plex, so for other fonts the result is an estimate.
+- Add `checkIgnore=1` to the style of a cell that sits on an arrow on purpose, such as a step circle: the arrow rules then skip it.
+- Without waypoints the checker estimates the route draw.io picks. Look at the rendered diagram as well when you can.
 
 ## Troubleshooting
 
@@ -522,7 +545,7 @@ For AI agent integration:
 1. **Input**: Accept natural language description or structured schema
 2. **Planning**: Determine layout pattern, count elements, calculate spacing
 3. **Generation**: Build XML following this skill's rules
-4. **Validation**: Check against the checklist above
+4. **Validation**: Run `scripts/check_layout.py` before output and fix its findings, then check against the checklist above
 5. **Output**: Complete `.drawio` XML file
 
 When generating programmatically, consider:

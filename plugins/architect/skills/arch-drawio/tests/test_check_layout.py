@@ -1,0 +1,436 @@
+"""Test the .drawio layout checker on synthetic diagrams and the examples."""
+
+from __future__ import annotations
+
+import base64
+import importlib.util
+import subprocess
+import sys
+import urllib.parse
+import zlib
+from pathlib import Path
+from types import ModuleType
+from xml.sax.saxutils import quoteattr
+
+import pytest
+from PIL import Image, ImageDraw
+
+SKILL = Path(__file__).parent.parent
+SCRIPT = SKILL / "scripts" / "check_layout.py"
+EXAMPLES = sorted((SKILL / "assets").glob("*.drawio"))
+
+PLAIN = "whiteSpace=wrap;html=1;strokeColor=#c3ccd7;fillColor=#ffffff;"
+BOX = PLAIN + "align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;"
+ORTHOGONAL = "edgeStyle=orthogonalEdgeStyle;html=1;"
+RIGHT_TO_LEFT = "exitX=1;exitY=0.5;entryX=0;entryY=0.5;"
+
+
+def _load() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("check_layout", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+check_layout = _load()
+
+
+def box(
+    cell_id: str,
+    x: float,
+    y: float,
+    w: float = 120,
+    h: float = 60,
+    value: str = "",
+    style: str = PLAIN,
+    parent: str = "1",
+) -> str:
+    """Return the XML of a vertex."""
+    return (
+        f'<mxCell id="{cell_id}" value={quoteattr(value)} style="{style}" '
+        f'parent="{parent}" vertex="1"><mxGeometry x="{x}" y="{y}" width="{w}" '
+        f'height="{h}" as="geometry"/></mxCell>'
+    )
+
+
+def edge(
+    *points: tuple[float, float],
+    style: str = RIGHT_TO_LEFT,
+    source: str = "a",
+    target: str = "b",
+    base: str = ORTHOGONAL,
+) -> str:
+    """Return the XML of an edge from ``source`` to ``target`` over waypoints."""
+    stops = "".join(f'<mxPoint x="{x}" y="{y}"/>' for x, y in points)
+    return (
+        f'<mxCell id="e" style="{base}{style}" parent="1" source="{source}" '
+        f'target="{target}" edge="1"><mxGeometry relative="1" as="geometry">'
+        f'<Array as="points">{stops}</Array></mxGeometry></mxCell>'
+    )
+
+
+def model(*cells: str) -> str:
+    """Return an mxGraphModel with an 800x400 page."""
+    return (
+        '<mxGraphModel pageWidth="800" pageHeight="400"><root><mxCell id="0"/>'
+        f'<mxCell id="1" parent="0"/>{"".join(cells)}</root></mxGraphModel>'
+    )
+
+
+@pytest.fixture
+def drawio(tmp_path: Path):
+    """Write cells to a one-page .drawio file."""
+
+    def write(*cells: str) -> Path:
+        path = tmp_path / "test.drawio"
+        body = f'<diagram name="Page">{model(*cells)}</diagram>'
+        path.write_text(f"<mxfile>{body}</mxfile>", encoding="utf-8")
+        return path
+
+    return write
+
+
+@pytest.fixture
+def findings(drawio):
+    """Return the (cell id, rule, detail) findings for some cells."""
+
+    def run(*cells: str) -> list[tuple[str, str, str]]:
+        (page,) = check_layout.load(drawio(*cells))
+        return check_layout.check_page(page)
+
+    return run
+
+
+# --- command line -----------------------------------------------------------
+
+
+def test_output_format_and_exit_codes(
+    drawio, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    clean = drawio(box("a", 40, 40), box("b", 300, 40), edge())
+    assert check_layout.main([str(clean)]) == 0
+    assert capsys.readouterr().out == ""
+
+    bad = drawio(box("a", 40, 40), box("mid", 200, 40), box("b", 400, 40), edge())
+    assert check_layout.main([str(bad)]) == 1
+    assert capsys.readouterr().out == (
+        "Page:e: through-box: segment (160,70)-(400,70) crosses mid\n"
+    )
+
+    broken = tmp_path / "broken.drawio"
+    for text in ("<mxfile><diagram>", "<html/>", "<mxfile><diagram>??</diagram>"):
+        broken.write_text(text)
+        assert check_layout.main([str(broken)]) == 2
+    broken.write_text("<mxfile><diagram>!!!!</diagram></mxfile>")
+    assert check_layout.main([str(broken)]) == 2
+    assert check_layout.main([str(tmp_path / "missing.drawio")]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.count("error: ") == 5
+
+
+def test_runs_as_a_script(drawio) -> None:
+    path = drawio(box("a", 0, 0, 120, 60, "A title far too long for it", BOX))
+    run = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)], capture_output=True, text=True
+    )
+    assert run.returncode == 1
+    assert run.stdout.startswith("Page:a: text-wrap: title ")
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.stem)
+def test_examples_are_clean(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert check_layout.main([str(path)]) == 0, capsys.readouterr().out
+
+
+# --- reading ----------------------------------------------------------------
+
+
+def test_compressed_page_and_object_wrapper(tmp_path: Path) -> None:
+    wrapped = (
+        '<UserObject id="mid" label="Middle"><mxCell style="html=1;" parent="1" '
+        'vertex="1"><mxGeometry x="200" y="40" width="80" height="60" '
+        'as="geometry"/></mxCell></UserObject>'
+    )
+    text = model(box("a", 40, 40), wrapped, box("b", 400, 40), edge())
+    packer = zlib.compressobj(wbits=-15)
+    packed = packer.compress(urllib.parse.quote(text).encode()) + packer.flush()
+    path = tmp_path / "packed.drawio"
+    path.write_text(
+        f"<mxfile><diagram>{base64.b64encode(packed).decode()}</diagram></mxfile>"
+    )
+    (page,) = check_layout.load(path)
+    assert page.name == "Page-1"
+    assert page.cells["mid"].value == "Middle"
+    assert [f[:2] for f in check_layout.check_page(page)] == [("e", "through-box")]
+
+
+def test_coordinates_go_through_every_parent(drawio) -> None:
+    path = drawio(
+        box("outer", 100, 50, 400, 300),
+        box("inner", 20, 40, 300, 200, parent="outer"),
+        box("a", 15, 35, parent="inner"),
+    )
+    (page,) = check_layout.load(path)
+    assert page.cells["a"].box == check_layout.Box(135, 125, 255, 185)
+
+
+# --- edge routes ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("target", "cell", "expected"),
+    [
+        ((300, 40), edge(), [(160, 70), (300, 70)]),
+        ((300, 140), edge(), [(160, 70), (230, 70), (230, 170), (300, 170)]),
+        (
+            (300, 200),
+            edge(style="exitX=1;exitY=0.5;entryX=0.5;entryY=0;"),
+            [(160, 70), (360, 70), (360, 200)],
+        ),
+        (  # both ends on the right side: out by the default jetty and back
+            (40, 200),
+            edge(style="exitX=1;exitY=0.5;entryX=1;entryY=0.5;"),
+            [(160, 70), (170, 70), (170, 230), (160, 230)],
+        ),
+        (  # an offset from a corner leaves by the side it lands on
+            (300, 40),
+            edge(style="exitX=1;exitY=0;exitDy=30;entryX=0;entryY=0.5;"),
+            [(160, 70), (300, 70)],
+        ),
+        (  # no connection points: the centres of the facing sides
+            (40, 200),
+            edge(style=""),
+            [(100, 100), (100, 200)],
+        ),
+        (
+            (300, 140),
+            edge((200, 170)),
+            [(160, 70), (200, 70), (200, 170), (300, 170)],
+        ),
+        (  # an edge without an edge style is a straight line
+            (300, 140),
+            edge(base="html=1;"),
+            [(160, 70), (300, 170)],
+        ),
+    ],
+)
+def test_edge_routes(drawio, target, cell: str, expected) -> None:
+    path = drawio(box("a", 40, 40), box("b", *target), cell)
+    (page,) = check_layout.load(path)
+    assert page.paths["e"] == expected
+
+
+# --- along-frame ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("x", "fires"), [(269, True), (268, False)])
+def test_segment_beside_a_parallel_side(findings, x: int, fires: bool) -> None:
+    """The arrow goes down at x=280 past the right side of ``near``."""
+    found = findings(
+        box("a", 40, 40),
+        box("near", x - 60, 150, 60, 60),
+        box("b", 400, 300),
+        edge((280, 70), (280, 330)),
+    )
+    assert [f[:2] for f in found] == ([("e", "along-frame")] if fires else [])
+    if fires:
+        assert "runs 11px from the right side of near" in found[0][2]
+
+
+@pytest.mark.parametrize(("dy", "fires"), [(10, True), (15, False)])
+def test_edge_end_near_a_corner(findings, dy: int, fires: bool) -> None:
+    style = f"exitX=1;exitY=0;exitDy={dy};entryX=0;entryY=0;entryDy=30;"
+    found = findings(box("a", 40, 40), box("b", 300, 10 + dy), edge(style=style))
+    assert [f[:2] for f in found] == ([("e", "along-frame")] if fires else [])
+    if fires:
+        assert "10px from a corner of a" in found[0][2]
+
+
+def test_middle_of_a_small_box_is_not_near_its_corner(findings) -> None:
+    assert not findings(box("a", 40, 40, 60, 20), box("b", 300, 40, 60, 20), edge())
+
+
+@pytest.mark.parametrize(("offset", "fires"), [(11, True), (12, False)])
+def test_short_segment(findings, offset: int, fires: bool) -> None:
+    found = findings(box("a", 40, 40), box("b", 300, 40 + offset), edge())
+    assert [f[:2] for f in found] == ([("e", "along-frame")] if fires else [])
+    if fires:
+        assert "is 11px long" in found[0][2]
+
+
+# --- through-box ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("style", "y", "fires"),
+    [(PLAIN, 40, True), (PLAIN + "checkIgnore=1;", 40, False), (PLAIN, 120, False)],
+)
+def test_arrow_through_a_box(findings, style: str, y: int, fires: bool) -> None:
+    found = findings(
+        box("a", 40, 40), box("mid", 200, y, style=style), box("b", 400, 40), edge()
+    )
+    assert [f[:2] for f in found] == ([("e", "through-box")] if fires else [])
+
+
+def test_diagonal_arrow_through_a_box(findings) -> None:
+    cells = box("a", 40, 40), box("mid", 220, 100), box("b", 400, 200)
+    found = findings(*cells, edge(base="html=1;"))
+    assert [f[:2] for f in found] == [("e", "through-box")]
+
+
+@pytest.mark.parametrize("nested", [True, False])
+def test_zones_around_the_ends_are_not_crossed(findings, nested: bool) -> None:
+    """Both as parents of their boxes and as shapes drawn behind them."""
+    parent, dx, dy = ("zone", 300, 20) if nested else ("1", 0, 0)
+    found = findings(
+        box("zone", 300, 20, 200, 120),
+        box("a", 40, 60),
+        box("b", 340 - dx, 60 - dy, parent=parent),
+        edge(),
+    )
+    assert not found
+
+
+def test_a_zone_that_holds_neither_end_is_crossed(findings) -> None:
+    found = findings(
+        box("a", 40, 60), box("zone", 200, 20, 200, 140), box("b", 440, 60), edge()
+    )
+    assert [f[:2] for f in found] == [("e", "through-box")]
+
+
+# --- text-wrap --------------------------------------------------------------
+
+TITLE = '<span style="font-weight:600">{}</span>'
+
+
+def test_title_wrap(findings) -> None:
+    style = BOX + "fontSize=13;"
+    title = TITLE.format("Payment reconciliation service")
+    ((cell_id, rule, detail),) = findings(box("a", 0, 0, 140, 60, title, style))
+    assert (cell_id, rule) == ("a", "text-wrap")
+    assert "wraps to 3 lines in 124px" in detail
+    assert not findings(box("a", 0, 0, 240, 60, title, style))
+
+
+def test_text_taller_than_its_box(findings) -> None:
+    text = TITLE.format("Orders API") + "<br>one<br>two<br>three"
+    ((_, rule, detail),) = findings(box("a", 0, 0, 140, 60, text, BOX))
+    assert (rule, detail) == ("text-wrap", "text is 58px high, has 48px")
+    assert not findings(box("a", 0, 0, 140, 80, text, BOX))
+
+
+def test_subtitle_may_wrap_when_it_fits(findings) -> None:
+    text = TITLE.format("Orders API") + "<br>accepts and stores the orders"
+    assert not findings(box("a", 0, 0, 140, 70, text, BOX))
+
+
+def test_text_without_wrapping_is_wider_than_its_cell(findings) -> None:
+    style = "text;html=1;strokeColor=none;fillColor=none;spacing=0;"
+    note = "blocked: a long note about commands"
+    ((_, rule, detail),) = findings(box("a", 0, 0, 100, 20, note, style))
+    assert rule == "text-wrap"
+    assert detail.endswith("has 100px")
+    assert not findings(box("a", 0, 0, 300, 20, note, style))
+
+
+def test_label_outside_its_shape_is_not_measured(findings) -> None:
+    style = "ellipse;html=1;verticalLabelPosition=bottom;verticalAlign=top;"
+    assert not findings(box("a", 0, 0, 40, 40, "Order received by the shop", style))
+
+
+def test_widths_come_from_the_vendored_fonts() -> None:
+    fonts = {p.name for p in check_layout.FONTS.iterdir()}
+    assert fonts == {
+        "IBMPlexMono-Regular.ttf",
+        "IBMPlexSans-Regular.ttf",
+        "IBMPlexSans-SemiBold.ttf",
+        "OFL.txt",
+    }
+    font = check_layout.Font
+    assert check_layout._advance("i", font(10, family="IBM Plex Mono")) == 6
+    regular, bold = (check_layout._advance("m", font(10, bold=b)) for b in (0, 1))
+    assert regular < bold
+
+
+# --- text-padding -----------------------------------------------------------
+
+
+def _render(path: Path, left: float, top: float, scale: int = 2) -> Path:
+    """Draw the 800x400 page: a zone with an arrow, and a box with text in it.
+
+    The text is a bar that starts at the given gaps from the box's frame.
+    """
+    image = Image.new("RGB", (800 * scale, 400 * scale), "white")
+    draw = ImageDraw.Draw(image)
+
+    def rectangle(x: float, y: float, w: float, h: float, **colours: object) -> None:
+        corners = [x * scale, y * scale, (x + w) * scale - 1, (y + h) * scale - 1]
+        draw.rectangle(corners, **colours)
+
+    rectangle(20, 20, 300, 200, fill="#eaf0f8", outline="#18202b", width=scale)
+    rectangle(35, 55, 200, 60, fill="#ffffff", outline="#18202b", width=scale)
+    rectangle(35 + left, 55 + top, 80, 10, fill="#18202b")
+    rectangle(235, 84, 265, 2, fill="#18202b")
+    png = path.with_suffix(".png")
+    image.save(png)
+    return png
+
+
+@pytest.mark.parametrize(
+    ("left", "top", "expected"),
+    [
+        (16, 12, []),
+        (12, 8, []),
+        (11, 12, ["text starts 11.0px from the left, under 12px"]),
+        (16, 7, ["text starts 7.0px from the top, under 8px"]),
+        (
+            5,
+            5,
+            [
+                "text starts 5.0px from the left, under 12px",
+                "text starts 5.0px from the top, under 8px",
+            ],
+        ),
+    ],
+)
+def test_text_padding(
+    drawio,
+    capsys: pytest.CaptureFixture[str],
+    left: int,
+    top: int,
+    expected: list[str],
+) -> None:
+    colour = "fontColor=#18202b;strokeColor=#18202b;"
+    path = drawio(
+        box("zone", 20, 20, 300, 200, "", BOX + colour),
+        box("a", 15, 35, 200, 60, "Orders API", BOX + colour, parent="zone"),
+        box("b", 500, 55, 100, 60),
+        edge(style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#18202b;"),
+    )
+    png = _render(path, left, top)
+    code = check_layout.main([str(path), "--png", str(png)])
+    lines = capsys.readouterr().out.splitlines()
+    assert lines == [f"Page:a: text-padding: {detail}" for detail in expected]
+    assert code == bool(expected)
+
+
+def test_png_cropped_to_the_drawing(
+    drawio, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = drawio(box("a", 100, 100, 200, 60, "Orders API", BOX))
+    image = Image.new("RGB", (400, 120), "white")
+    ImageDraw.Draw(image).rectangle([12, 24, 160, 44], fill="black")
+    png = tmp_path / "crop.png"
+    image.save(png)
+    assert check_layout.main([str(path), "--png", str(png)]) == 1
+    assert "6.0px from the left" in capsys.readouterr().out
+
+
+def test_unreadable_or_foreign_png(drawio, tmp_path: Path) -> None:
+    path = drawio(box("a", 100, 100, 200, 60, "Orders API", BOX))
+    png = tmp_path / "other.png"
+    assert check_layout.main([str(path), "--png", str(png)]) == 2
+    Image.new("RGB", (100, 300), "white").save(png)
+    assert check_layout.main([str(path), "--png", str(png)]) == 2
