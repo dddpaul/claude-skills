@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T14:18:00Z'
-updated_date: '2026-12-31T15:49:00Z'
+updated_date: '2026-12-31T15:56:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -75,4 +75,7 @@ Verified on a Linux host with draw.io: --page 2 and --page 3 with real exports o
 Follow-up: test_zpc_register.py::test_without_the_extra_env_only_the_default_folder_is_listed should monkeypatch.delenv("ZPC_ZMX_EXTRA", raising=False), so it does not fail on a host that sets it.
 
 Commit: `67202d3` - task-93: add a --page option to the layout checker and a render step to arch-drawio
+
+Review 1: APPROVED 5dd5bf799374866ae4624cf7306ef762234ff52a (0 blocking, 1 minor: the Render step named no macOS location of the draw.io binary and of timeout). Fixed after the review with a macOS bullet in SKILL.md Render; re-review follows.
+Follow-up (from review, pre-existing on master): _png_area matches a PNG to the drawing by aspect ratio within 3% (ASPECT_TOLERANCE), but draw.io adds about 2px on each side of an export (a 460x60 drawing became 464x64), so a thin, wide drawing is rejected as fitting neither the page nor the drawing and the run exits 2; allow for the export margin in the ratio check.
 <!-- SECTION:NOTES:END -->
