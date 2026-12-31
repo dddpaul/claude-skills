@@ -47,4 +47,6 @@ Checks: test_label_against_the_drawn_outline gains corner and crossing cases for
 Commit: `ffed51f` - task-97: draw perimeter-styled palette shapes and the absolute arc default as draw.io does
 
 Review 1: CHANGES REQUESTED at 597fdef6a56351abcb43c853c09988ff5ebc2444 (1 blocking): perimeter=ellipsePerimeter alone turned draw.io's stock Tape Data (shape=tapeData;...;perimeter=ellipsePerimeter) into a bare ellipse, dropping its tail along the bottom to the right corner, so a label on the tail that master reports went unreported; mindmapBang's scallops also reach past its ellipse. Fix: _drawn_as picks the outline kind; ROUND_SHAPES adds tapeData, whose outline gets the tail segment (rotated with the rest); PAST_PERIMETER = (mindmapBang,) ignores the perimeter key, so it counts as its rectangle as on master. Tests: Tape Data corner label clears it, a label on the tail fires, a mindmapBang corner label fires; the last two fail on 597fdef. The reviewer's fixture: new code reports the gateway crossing and the tail, master reported the tail and a false BPMN event corner. Docs name Tape Data's tail. Checks: architect 223 passed, full suite 961 passed (host env, known deselect), ruff check/format clean, examples exit 0.
+
+Commit: `c672551` - task-97: keep Tape Data's tail and skip shapes drawn past their perimeter
 <!-- SECTION:NOTES:END -->
