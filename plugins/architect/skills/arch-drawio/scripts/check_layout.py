@@ -17,14 +17,23 @@ read or ``--page`` names no page of it. Rules:
   target, nor a shape that holds one of them;
 - ``text-wrap``: a box title wraps or is wider than its box, or the text is
   taller than its box, measured with IBM Plex advance widths;
+- ``label-overlap``: the outline of a shape, or another arrow, runs through a
+  label: the label of an edge, an ``edgeLabel`` cell on it, or a free text
+  cell. The place of an edge label is an estimate of draw.io's: ``x`` along
+  the route, ``y`` across it, then the ``offset`` point, aligned by ``align``,
+  ``verticalAlign`` and the ``spacing`` keys; a free text cell's label moves
+  with ``labelPosition`` and ``verticalLabelPosition``. Ellipses, rhombuses
+  and rounded or rotated rectangles count with their drawn outline, other
+  shapes as their rectangle;
 - ``text-padding`` (with ``--png``, an export of page N, ``--page``, default 1):
   the first text pixel is closer than 12px to the left or 8px to the top of its
   box.
 
 ``--page`` counts pages from 1, like ``drawio -x -p``.
 
-``checkIgnore=1`` in a cell's style takes the cell out of the two arrow rules,
-for deliberate places such as step circles on an arrow.
+``checkIgnore=1`` in a cell's style takes the cell out of the two arrow rules
+and of ``label-overlap``, for deliberate places such as step circles on an
+arrow.
 """
 
 from __future__ import annotations
@@ -44,7 +53,7 @@ from functools import cache
 from html import escape
 from html.parser import HTMLParser
 from itertools import compress
-from math import cos, hypot, inf, radians, sin
+from math import cos, hypot, inf, pi, radians, sin
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -66,12 +75,14 @@ SEMIBOLD_FROM = 600
 
 # draw.io defaults for keys a style leaves out
 FONT_SIZE = 12
+EDGE_FONT_SIZE = 11  # draw.io's size for labels on edges
 SPACING = 2
 SWIMLANE_HEADER = 40
 JETTY = 10
 JETTY_AUTO = 20
 CYLINDER_LID = 15
 ARC_PERCENT = 15
+CURVE_STEPS = 8  # points per quarter of a curve in a shape's outline
 
 FRAMELESS = ("text", "group", "edgeLabel", "image")
 CONTAINER_TOP = "swimlane"
@@ -885,6 +896,184 @@ def check_text(cell: Cell) -> Iterator[Finding]:
         yield cell.id, "text-wrap", detail
 
 
+# --- labels -----------------------------------------------------------------
+
+
+def _anchor_on(points: Sequence[Point], geometry: ET.Element | None) -> Point:
+    """Return where draw.io anchors a label on a route (mxGraphView.getPoint).
+
+    ``x`` runs from -1 at the source end through 0 at the middle of the route to
+    1 at the target end, ``y`` moves the anchor across its segment and the
+    ``offset`` point moves it on the page.
+    """
+    gx, gy = _xy(geometry)
+    shift = _xy(None if geometry is None else geometry.find("mxPoint[@as='offset']"))
+    pairs = list(zip(points, points[1:]))
+    if not pairs:
+        return points[0][0] + shift[0], points[0][1] + shift[1]
+    lengths = [hypot(q[0] - p[0], q[1] - p[1]) for p, q in pairs]
+    dist = (gx / 2 + 0.5) * sum(lengths)
+    walked, index = 0.0, 0
+    while index < len(pairs) - 1 and dist >= walked + lengths[index]:
+        walked += lengths[index]
+        index += 1
+    (p, q), length = pairs[index], lengths[index]
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    factor, nx, ny = (dist - walked) / length, dy / length, dx / length
+    return (
+        p[0] + dx * factor + nx * gy + shift[0],
+        p[1] + dy * factor - ny * gy + shift[1],
+    )
+
+
+def _text_extent(cell: Cell, frame: Box, wraps: bool) -> Box | None:
+    """Return the box a cell's text takes in a frame, None when it has none.
+
+    The frame of a label on an edge is its anchor point. Alignment and spacing
+    work as in draw.io: ``align=left`` starts the text ``spacingLeft`` right of
+    the frame's left side, ``verticalAlign=bottom`` ends it above its bottom.
+    """
+    lines = _lines(cell)
+    base = cell.number("spacing", SPACING)
+    left, right, top, bottom = (
+        base + cell.number(f"spacing{side}", 0)
+        for side in ("Left", "Right", "Top", "Bottom")
+    )
+    room = frame.w - left - right if wraps else inf
+    widths = [width for line in lines for width in _wrap(line.chars, room)]
+    if not widths or max(widths) <= 0:
+        return None
+    w, h = max(widths), _text_height(lines, room, wraps)
+    free = "text" in cell.style or "edgeLabel" in cell.style  # edgeLabel extends text
+    align = cell.style.get("align", "left" if free else "center")
+    valign = cell.style.get("verticalAlign", "top" if free else "middle")
+    cx, cy = frame.centre
+    x = {"left": frame.x0 + left, "right": frame.x1 - right - w}.get(
+        align, cx - w / 2 + (left - right) / 2
+    )
+    y = {"top": frame.y0 + top, "bottom": frame.y1 - bottom - h}.get(
+        valign, cy - h / 2 + (top - bottom) / 2
+    )
+    return Box(x, y, x + w, y + h)
+
+
+def _outside(cell: Cell) -> Box:
+    """Return the frame of a cell's label, moved by its label position.
+
+    ``labelPosition=left`` moves it one width left, ``right`` one width right,
+    and ``verticalLabelPosition`` one height up or down, as draw.io does.
+    """
+    box = cell.box
+    dx = {"left": -box.w, "right": box.w}.get(cell.style.get("labelPosition", ""), 0)
+    dy = {"top": -box.h, "bottom": box.h}.get(
+        cell.style.get("verticalLabelPosition", ""), 0
+    )
+    return Box(box.x0 + dx, box.y0 + dy, box.x1 + dx, box.y1 + dy)
+
+
+def _label_place(page: Page, cell: Cell) -> tuple[Box, set[str]] | None:
+    """Return the box of a label's text and the ids of the edges it belongs to.
+
+    A label is the value of an edge, a cell inside an edge (``edgeLabel``) or a
+    free text cell. The edges of a label on an edge are that edge; those of a
+    free text cell are the edges that start or end at it.
+    """
+    if cell.ignored or not cell.value or cell.style.get("noLabel") == "1":
+        return None
+    if cell.box:
+        if "text" not in cell.style:
+            return None
+        wraps = cell.style.get("whiteSpace") == "wrap"
+        extent = _text_extent(cell, _outside(cell), wraps)
+        ends = {
+            c.id
+            for c in page.cells.values()
+            if c.is_edge and cell.id in (c.raw.get("source"), c.raw.get("target"))
+        }
+        return (extent, ends) if extent else None
+    edge = cell if cell.is_edge else page.cells.get(cell.parent)
+    if not edge or not edge.is_edge or edge.ignored or edge.id not in page.paths:
+        return None
+    anchor = _anchor_on(page.paths[edge.id], cell.raw.find("mxGeometry"))
+    sized = replace(cell, style={"fontSize": str(EDGE_FONT_SIZE), **cell.style})
+    extent = _text_extent(sized, Box(*anchor, *anchor), wraps=False)
+    return (extent, {edge.id}) if extent else None
+
+
+def _corner_radius(cell: Cell) -> float:
+    """Return the corner radius draw.io gives a rounded rectangle."""
+    if cell.style.get("rounded") != "1":
+        return 0.0
+    box, arc = cell.box, cell.number("arcSize", ARC_PERCENT)
+    if cell.style.get("absoluteArcSize") == "1":
+        return min(box.w / 2, box.h / 2, arc / 2)
+    return min(box.w, box.h) * arc / 100
+
+
+def _outline(cell: Cell) -> list[tuple[Point, Point]]:
+    """Return the line a shape draws as segments on the page.
+
+    Ellipses and rhombuses keep their shape and rounded rectangles their
+    corners; any other shape counts as its rectangle. Rotation is applied.
+    """
+    box = cell.box
+    (cx, cy), rx, ry = box.centre, box.w / 2, box.h / 2
+    shape = cell.style.get("shape", "")
+    if "ellipse" in cell.style or shape in ("ellipse", "doubleEllipse"):
+        n = 4 * CURVE_STEPS
+        turns = (2 * pi * i / n for i in range(n))
+        points = [(cx + rx * cos(a), cy + ry * sin(a)) for a in turns]
+    elif "rhombus" in cell.style or shape == "rhombus":
+        points = [(cx, box.y0), (box.x1, cy), (cx, box.y1), (box.x0, cy)]
+    else:
+        r = _corner_radius(cell)
+        steps = CURVE_STEPS if r else 0
+        centres = [
+            (box.x1 - r, box.y0 + r),
+            (box.x1 - r, box.y1 - r),
+            (box.x0 + r, box.y1 - r),
+            (box.x0 + r, box.y0 + r),
+        ]
+        points = [
+            (x + r * cos(a), y + r * sin(a))
+            for quarter, (x, y) in enumerate(centres)
+            for a in (
+                radians(90 * quarter - 90 + 90 * k / (steps or 1))
+                for k in range(steps + 1)
+            )
+        ]
+    degrees = cell.number("rotation", 0)
+    if degrees:
+        points = [_turn(point, box.centre, degrees) for point in points]
+    return list(zip(points, points[1:] + points[:1]))
+
+
+def check_labels(page: Page) -> Iterator[Finding]:
+    """Yield the label-overlap findings of one page."""
+    frames = [c for c in page.vertices if c.framed and not c.ignored]
+    routes = {
+        i: p
+        for i, p in page.paths.items()
+        if not page.cells[i].ignored
+        and page.cells[i].style.get("strokeColor") != "none"
+    }
+    for cell in page.cells.values():
+        place = _label_place(page, cell)
+        if place is None:
+            continue
+        extent, own = place
+        text = next((line.text for line in _lines(cell) if line.text), "")
+        what = f"{'text' if cell.box else 'label'} {text[:40]!r} crosses"
+        for frame in frames:
+            sides = _outline(frame)
+            if frame.id != cell.id and any(_crosses(*s, extent) for s in sides):
+                yield cell.id, "label-overlap", f"{what} the frame of {frame.id}"
+        for edge_id, points in routes.items():
+            segments = zip(points, points[1:])
+            if edge_id not in own and any(_crosses(*s, extent) for s in segments):
+                yield cell.id, "label-overlap", f"{what} edge {edge_id}"
+
+
 # --- text padding on a render -----------------------------------------------
 
 
@@ -1003,11 +1192,7 @@ def _text_mask(page: Page, cell: Cell, scale: float, size: Point) -> Image.Image
     mask = Image.new("L", size, 0)
     draw = ImageDraw.Draw(mask)
     inset = cell.number("strokeWidth", 1) / 2 + 1
-    radius = 0.0
-    if cell.style.get("rounded") == "1":
-        arc = cell.number("arcSize", ARC_PERCENT)
-        fixed = cell.style.get("absoluteArcSize") == "1"
-        radius = arc / 2 if fixed else min(box.w, box.h) * arc / 100
+    radius = _corner_radius(cell)
     area = [inset * scale, inset * scale]
     area += [(box.w - inset) * scale - 1, (box.h - inset) * scale - 1]
     if area[2] <= area[0] or area[3] <= area[1]:
@@ -1097,7 +1282,8 @@ def check_padding(page: Page, png: Path) -> Iterator[Finding]:
 def check_page(page: Page) -> list[Finding]:
     """Run the rules that need no render over one page."""
     findings = [f for i in page.paths for f in check_edge(page, page.cells[i])]
-    return findings + [f for cell in page.vertices for f in check_text(cell)]
+    findings += [f for cell in page.vertices for f in check_text(cell)]
+    return findings + list(check_labels(page))
 
 
 def pick_page(pages: Sequence[Page], number: int) -> Page:
