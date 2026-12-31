@@ -1,11 +1,11 @@
 ---
 id: TASK-91
 title: 'Studio preset: one padding grid for box text and boxes in zones'
-status: To Do
+status: In Progress
 assignee:
   - '@mac'
 created_date: '2026-12-31T11:59:22Z'
-updated_date: '2026-12-31T12:59:47Z'
+updated_date: '2026-12-31T13:16:26Z'
 labels: []
 dependencies:
   - TASK-90
@@ -51,10 +51,20 @@ This repo is public: generic style rules only, no project or company names.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 references/style-studio.md box styles use verticalAlign=top;spacingLeft=16;spacingTop=12 and no studio box style keeps verticalAlign=middle
-- [ ] #2 references/style-studio.md states the 15 px side and 35 px top offsets for boxes in zones and the 6 px gap before a technology line
-- [ ] #3 SKILL.md rule 1 and style-studio.md state the studio grid exception (15/35 px offsets and arrow corridor centres may be off the 10 px grid)
-- [ ] #4 arch-pptx style-studio-pptx.md and studio_pptx.py anchor box text at the top with a 12 px top inset and use the 15/35 px offsets; uv run pytest plugins/architect/skills/arch-pptx passes; the example PPTX and PNG are regenerated
-- [ ] #5 A pytest parses the three example .drawio assets and passes: every box is top-aligned with spacingLeft=16 and spacingTop=12, and every box in a zone is at least 15 px from its sides and 35 px below its top
-- [ ] #6 plugins/architect/.claude-plugin/plugin.json version gets a minor bump; uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper failure
+- [x] #1 references/style-studio.md box styles use verticalAlign=top;spacingLeft=16;spacingTop=12 and no studio box style keeps verticalAlign=middle
+- [x] #2 references/style-studio.md states the 15 px side and 35 px top offsets for boxes in zones and the 6 px gap before a technology line
+- [x] #3 SKILL.md rule 1 and style-studio.md state the studio grid exception (15/35 px offsets and arrow corridor centres may be off the 10 px grid)
+- [x] #4 arch-pptx style-studio-pptx.md and studio_pptx.py anchor box text at the top with a 12 px top inset and use the 15/35 px offsets; uv run pytest plugins/architect/skills/arch-pptx passes; the example PPTX and PNG are regenerated
+- [x] #5 A pytest parses the three example .drawio assets and passes: every box is top-aligned with spacingLeft=16 and spacingTop=12, and every box in a zone is at least 15 px from its sides and 35 px below its top
+- [x] #6 plugins/architect/.claude-plugin/plugin.json version gets a minor bump; uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper failure
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan: top-anchor box styles (16/12 inset) in style-studio.md, zone labels and groups at 12px too; 15/35 zone offsets, 6px technology-line gap and the grid exception in style-studio.md + SKILL.md; reparent the example boxes to their zones so the offsets are readable as relative geometry; mirror in arch-pptx (box anchor, qa() grid exception and inset check, sample re-laid); pytest over the three drawio examples; render with draw.io and LibreOffice.
+
+Commit: `a8cfaf2` - task-91: put box text and boxes in zones on one padding grid in the studio preset
+
+Implemented: 16/12px text insets and 15/35px zone offsets in style-studio.md, SKILL.md, the three drawio examples and arch-pptx (Node.inner(), qa() inset check and grid exception). Boxes in the examples are now children of their zones, so offsets read directly from the XML. Stores, chips, persons, events and gateways keep centred text by design. Verified: the three drawio examples (draw.io 33.0.9) and the PPTX (LibreOffice) rendered with IBM Plex and inspected; full pytest: 839 passed, only the known test_decision_tree_helper failure; ruff clean. Follow-up: arch-pptx box() has no technology-line parameter with the 6px gap.
+<!-- SECTION:NOTES:END -->
