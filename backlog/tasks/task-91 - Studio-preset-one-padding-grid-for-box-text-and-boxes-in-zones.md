@@ -1,11 +1,11 @@
 ---
 id: TASK-91
 title: 'Studio preset: one padding grid for box text and boxes in zones'
-status: In Progress
+status: Done
 assignee:
   - '@mac'
 created_date: '2026-12-31T11:59:22Z'
-updated_date: '2026-12-31T13:16:26Z'
+updated_date: '2026-12-31T13:24:28Z'
 labels: []
 dependencies:
   - TASK-90
@@ -67,4 +67,10 @@ Plan: top-anchor box styles (16/12 inset) in style-studio.md, zone labels and gr
 Commit: `a8cfaf2` - task-91: put box text and boxes in zones on one padding grid in the studio preset
 
 Implemented: 16/12px text insets and 15/35px zone offsets in style-studio.md, SKILL.md, the three drawio examples and arch-pptx (Node.inner(), qa() inset check and grid exception). Boxes in the examples are now children of their zones, so offsets read directly from the XML. Stores, chips, persons, events and gateways keep centred text by design. Verified: the three drawio examples (draw.io 33.0.9) and the PPTX (LibreOffice) rendered with IBM Plex and inspected; full pytest: 839 passed, only the known test_decision_tree_helper failure; ruff clean. Follow-up: arch-pptx box() has no technology-line parameter with the 6px gap.
+
+Commit: `5802b1b` - task-91: keep the helper example inside its zone and complete the grid exception
+
+Review: APPROVED 5802b1ba4c3d484186adf1efa2297089b6c93fde
+
+Final: ruff clean; pytest 840 passed, only the known test_decision_tree_helper failure.
 <!-- SECTION:NOTES:END -->
