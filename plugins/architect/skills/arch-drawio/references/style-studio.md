@@ -309,7 +309,7 @@ Sequence flows are path edges; message flows are side edges with the async modif
 |--------|------------|
 | deny | refused or failing paths and losses only (rejections, dead letters, errors), and the boxes that refuse |
 | secret | components and stores that hold a secret (a password, a key) |
-| gate | components whose job in the diagram is to check or transform what passes (auth, policy, schema validation, redaction, rate limiting), and the edges leaving them |
+| gate | components whose job in the diagram is to check or transform what passes (auth, policy, schema validation, redaction, rate limiting), and the edges that carry their checked or masked output |
 | ok | trusted or explicitly allowed paths, when the diagram contrasts them with others |
 | path | the main request path: the arrows the reader follows first |
 | side | every other arrow: lookups, replication, background flows |

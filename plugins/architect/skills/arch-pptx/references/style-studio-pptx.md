@@ -3,8 +3,9 @@
 The PPTX port of the studio preset whose source of truth is arch-drawio's
 [style-studio.md](../../arch-drawio/references/style-studio.md): white boxes on lightly tinted zones, IBM Plex type,
 colour only for meaning. Red marks refused paths and losses, violet marks boxes that hold a secret, amber marks gates and
-masking, green marks the trusted path; blue arrows are the main path, grey ones are secondary. Every value below is applied by [scripts/studio_pptx.py](../scripts/studio_pptx.py); this file
-records what each value is and how a draw.io feature was translated to DrawingML.
+masking, green marks the trusted path; blue arrows are the main path, grey ones are secondary. Every value below is
+applied by [scripts/studio_pptx.py](../scripts/studio_pptx.py); this file records what each value is and how a draw.io
+feature was translated to DrawingML.
 
 ## Canvas and units
 
@@ -154,7 +155,7 @@ muted. Free notes are 11.5 px Sans in a meaning colour (gate inside a fence) or 
 |--------|------------|
 | deny | refused or failing paths and losses only (rejections, dead letters, errors), and the boxes that refuse |
 | secret | components and stores that hold a secret (a password, a key) |
-| gate | components whose job in the diagram is to check or transform what passes (auth, policy, schema validation, redaction, rate limiting), and the edges leaving them |
+| gate | components whose job in the diagram is to check or transform what passes (auth, policy, schema validation, redaction, rate limiting), and the edges that carry their checked or masked output |
 | ok | trusted or explicitly allowed paths, when the diagram contrasts them with others |
 | path | the main request path: the arrows the reader follows first |
 | side | every other arrow: lookups, replication, background flows |
