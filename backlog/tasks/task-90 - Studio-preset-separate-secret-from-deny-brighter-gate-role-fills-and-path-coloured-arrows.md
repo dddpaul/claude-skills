@@ -4,8 +4,10 @@ title: >-
   Studio preset: separate secret from deny, brighter gate, role fills and
   path-coloured arrows
 status: To Do
-assignee: []
+assignee:
+  - '@mac'
 created_date: '2026-12-31T11:59:15Z'
+updated_date: '2026-12-31T12:33:05Z'
 labels: []
 dependencies:
   - TASK-89
