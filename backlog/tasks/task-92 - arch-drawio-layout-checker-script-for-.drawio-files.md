@@ -2,8 +2,10 @@
 id: TASK-92
 title: 'arch-drawio: layout checker script for .drawio files'
 status: To Do
-assignee: []
+assignee:
+  - '@mac'
 created_date: '2026-12-31T11:59:31Z'
+updated_date: '2026-12-31T13:27:32Z'
 labels: []
 dependencies:
   - TASK-91
