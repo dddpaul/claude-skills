@@ -24,8 +24,9 @@ read or ``--page`` names no page of it. Rules:
   ``verticalAlign`` and the ``spacing`` keys; a free text cell's label moves
   with ``labelPosition`` and ``verticalLabelPosition``. Ellipses, rhombuses
   (also palette shapes with ``perimeter=ellipsePerimeter`` or
-  ``rhombusPerimeter``), Tape Data with its tail and rounded or rotated
-  rectangles count with their drawn outline, other shapes as their rectangle;
+  ``rhombusPerimeter``), Tape Data with its tail (unless flipped or turned) and
+  rounded or rotated rectangles count with their drawn outline, other shapes as
+  their rectangle;
 - ``text-padding`` (with ``--png``, an export of page N, ``--page``, default 1):
   the first text pixel is closer than 12px to the left or 8px to the top of its
   box.
@@ -1020,9 +1021,12 @@ def _drawn_as(cell: Cell) -> str:
     """Return the outline a shape draws: ``ellipse``, ``rhombus`` or ``box``.
 
     A palette shape's perimeter key names its outline, except for a shape that
-    draws past its perimeter (``PAST_PERIMETER``).
+    draws past its perimeter (``PAST_PERIMETER``). Tape Data flipped or turned
+    (Arrange > Flip, Arrange > Turn) moves its tail, so it counts as its box.
     """
     shape = cell.style.get("shape", "")
+    if shape == "tapeData" and _flipped_or_turned(cell):
+        return "box"
     perimeter = "" if shape in PAST_PERIMETER else cell.style.get("perimeter", "")
     if (
         "ellipse" in cell.style
@@ -1033,6 +1037,13 @@ def _drawn_as(cell: Cell) -> str:
     if "rhombus" in cell.style or shape == "rhombus" or perimeter == "rhombusPerimeter":
         return "rhombus"
     return "box"
+
+
+def _flipped_or_turned(cell: Cell) -> bool:
+    """True when a shape is drawn mirrored or turned within its box."""
+    style = cell.style
+    turned = style.get("direction", "east") != "east"
+    return style.get("flipH") == "1" or style.get("flipV") == "1" or turned
 
 
 def _outline(cell: Cell) -> list[tuple[Point, Point]]:
@@ -1069,7 +1080,7 @@ def _outline(cell: Cell) -> list[tuple[Point, Point]]:
             )
         ]
     segments = list(zip(points, points[1:] + points[:1]))
-    if cell.style.get("shape") == "tapeData":
+    if kind == "ellipse" and cell.style.get("shape") == "tapeData":
         segments.append(((cx, box.y1), (box.x1, box.y1)))
     degrees = cell.number("rotation", 0)
     if degrees:

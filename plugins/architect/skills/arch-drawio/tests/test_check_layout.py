@@ -783,6 +783,12 @@ GATEWAY = "shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter;gwType=exclusi
         ("shape=tapeData;perimeter=ellipsePerimeter;", (270, 195), False),
         ("shape=tapeData;perimeter=ellipsePerimeter;", (272, 266), True),
         ("shape=mindmapBang;perimeter=ellipsePerimeter;", (270, 195), True),
+        ("shape=tapeData;perimeter=ellipsePerimeter;flipH=1;", (184, 266), True),
+        (
+            "shape=tapeData;perimeter=ellipsePerimeter;direction=south;",
+            (180, 264),
+            True,
+        ),
     ],
 )
 def test_label_against_the_drawn_outline(
@@ -790,8 +796,9 @@ def test_label_against_the_drawn_outline(
 ) -> None:
     """A label in a corner of a shape's bounding box clears a diamond, a circle,
     a pill's round end, a turned square and BPMN palette shapes drawn round or
-    as a diamond; it crosses a plain rectangle, the tail of Tape Data and a
-    shape drawn past its perimeter, which counts as its rectangle."""
+    as a diamond; it crosses a plain rectangle, the tail of Tape Data, also
+    flipped or turned (then its rectangle), and a shape drawn past its
+    perimeter, which counts as its rectangle."""
     size = (160, 60) if "arcSize" in shape else (80, 80)
     cells = [
         box("s", 200, 200, *size, style=PLAIN + shape),

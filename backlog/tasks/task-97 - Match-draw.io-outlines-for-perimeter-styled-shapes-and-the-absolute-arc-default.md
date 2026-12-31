@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T21:23:00Z'
+updated_date: '2026-12-31T21:33:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -49,4 +49,6 @@ Commit: `ffed51f` - task-97: draw perimeter-styled palette shapes and the absolu
 Review 1: CHANGES REQUESTED at 597fdef6a56351abcb43c853c09988ff5ebc2444 (1 blocking): perimeter=ellipsePerimeter alone turned draw.io's stock Tape Data (shape=tapeData;...;perimeter=ellipsePerimeter) into a bare ellipse, dropping its tail along the bottom to the right corner, so a label on the tail that master reports went unreported; mindmapBang's scallops also reach past its ellipse. Fix: _drawn_as picks the outline kind; ROUND_SHAPES adds tapeData, whose outline gets the tail segment (rotated with the rest); PAST_PERIMETER = (mindmapBang,) ignores the perimeter key, so it counts as its rectangle as on master. Tests: Tape Data corner label clears it, a label on the tail fires, a mindmapBang corner label fires; the last two fail on 597fdef. The reviewer's fixture: new code reports the gateway crossing and the tail, master reported the tail and a false BPMN event corner. Docs name Tape Data's tail. Checks: architect 223 passed, full suite 961 passed (host env, known deselect), ruff check/format clean, examples exit 0.
 
 Commit: `c672551` - task-97: keep Tape Data's tail and skip shapes drawn past their perimeter
+
+Review 2: CHANGES REQUESTED at 4b3d027affcef2134e167614315261039f03a06c (1 blocking): the tail was always placed at the bottom right, but Arrange > Flip (flipH/flipV) and Arrange > Turn (direction south/west/north, which also swaps w and h) move it in draw.io, so labels on those tails that master reports went unreported. Fix (the reviewer's conservative option): _drawn_as returns box for Tape Data with flipH=1, flipV=1 or a direction other than east (_flipped_or_turned), as master did; the tail is added only to the unflipped, unturned ellipse. Tests: a flipH Tape Data and a direction=south Tape Data, each with a label on draw.io's real tail (render checked, labels clear of the circle), fire; both fail on 4b3d027. The reviewer's flip3 fixture reports all five tail labels, as master. Docs say Tape Data counts as its rectangle when flipped or turned. Checks: architect 225 passed, full suite 963 passed, ruff check/format clean, examples exit 0.
 <!-- SECTION:NOTES:END -->
