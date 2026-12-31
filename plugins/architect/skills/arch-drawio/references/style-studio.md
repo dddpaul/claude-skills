@@ -4,7 +4,7 @@ A restrained draw.io look: white boxes on lightly tinted zones, IBM Plex type, a
 
 | Example | File |
 |---------|------|
-| Zones, boxes, fence, coloured edges ("Who reads what") | [assets/studio-example.drawio](../assets/studio-example.drawio) |
+| Zones, boxes, fence, coloured edges, legend, step circles ("Who reads what") | [assets/studio-example.drawio](../assets/studio-example.drawio) |
 | Kafka platform: group, chips, data stores, person, async and two-way edges | [assets/studio-kafka-example.drawio](../assets/studio-kafka-example.drawio) |
 | BPMN order process | [assets/studio-bpmn-example.drawio](../assets/studio-bpmn-example.drawio) |
 
@@ -46,16 +46,27 @@ The style was first drawn as SVG. These are the decisions made when moving it to
 
 | Topic | Choice |
 |-------|--------|
-| Semibold | Titles and labels are html labels with `<span style="font-weight:600">…</span>`. The Sans `fontSource` loads the 400 and 600 faces, so the 600 face is used, not a synthetic bold. `fontStyle=1` is not used. |
+| Semibold | Titles and labels are html labels with `<span style="font-weight:600">…</span>`. The Sans `fontSource` loads the 400 and 600 faces, so the 600 face is used, not a synthetic bold. `fontStyle=1` is used only for the digit in a step circle, whose label is plain text. |
 | Letter-spacing, two-line text | Need `html=1`. Zone labels are `<span style="font-weight:600;letter-spacing:.08em">LABEL</span>`; box text is title, `<br>`, then a subtitle span. |
 | Mono text | `fontSource` is per cell and a font named only inside an html label is not loaded. So every Mono text (a code line, a chip, a code note, a code edge label) is its own cell whose style sets `fontFamily=IBM Plex Mono` and the Mono `fontSource`. |
 | Corner radius | `absoluteArcSize=1` with `arcSize` read as a diameter: 20, 16, 12 and 8 give the 10, 8, 6 and 4px radii. The person pill is the exception: `arcSize=50` without `absoluteArcSize`. |
 | Text inset | Geometry stays on the 10px grid; the 16px inset comes from `spacing=0;spacingLeft=16`. A code line inside a box is a text cell with the box's x and width, so its 16px inset matches the title. |
 | Zone label position | `spacingTop=13` on 10.5px text puts the baseline about 22px down. The fence uses `verticalAlign=bottom;spacingBottom=13` for its bottom-left label. Zone labels stay muted, the fence one included. |
 | Arrowheads | `endArrow=block;endFill=1;endSize=9`; the head takes the edge's `strokeColor`. Check the size against a render. |
-| Edge labels | `labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2` puts the label just above a horizontal run. On a vertical run add `verticalAlign=middle;align=left;spacingBottom=0;spacingLeft=6` to put it just to the right. A label stays at relative `x=0`; move it with an on-grid `offset` point, or use a free text cell on the grid. |
+| Edge labels | `labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2` puts the label just above a horizontal run. On a vertical run add `verticalAlign=middle;align=left;spacingBottom=0;spacingLeft=6` to put it just to the right. A label stays at relative `x=0`; move it with an on-grid `offset` point, or use a free text cell on the grid. The one off-grid offset is (0, 36), for a two-line label below a run (see Edge labels). |
 | Dashes | `dashPattern` counts in stroke widths, so values are given as in the spec. |
 | Stroke widths | Fractional widths (1.2, 1.5, 1.6) go straight into `strokeWidth`. |
+
+## Slide page
+
+For a diagram meant for a slide, set `pageWidth="1720" pageHeight="968"` on `mxGraphModel` (16:9). A PNG export is cropped to the drawing by default, so spread the content over the whole page and check the exported file: its width divided by its height is between 1.7 and 1.8.
+
+## Uniform elements
+
+Elements of one kind look alike:
+
+- One naming pattern: if one pod is `portal-ui`, every pod is named that way (`orders-api`, `api-gateway`), not "Orders service" next to it.
+- The same set of facts on each: if one pod shows a replica count, every pod shows it, the gateway's included.
 
 ## Zones
 
@@ -165,7 +176,27 @@ code-like edge label (a flag, a tool name):
 fontSize=11;fontColor=#5a6575;fontFamily=IBM Plex Mono;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BMono%3A400;
 ```
 
+A two-line label can also go below a horizontal run: keep the edge style and set the label's offset to (0, 36). The label is anchored by its bottom edge, so 36px puts both lines just under the line:
+
+```xml
+<mxGeometry relative="1" as="geometry"><mxPoint x="0" y="36" as="offset"/></mxGeometry>
+```
+
 A code-like label replaces the Sans font, so append its fragment after the edge style (later keys win). A label that does not land where it should is a free text cell on the grid instead, in the edge colour.
+
+### Step numbers
+
+When the order of steps matters, number the arrows. A step number is a 20x20 circle in the arrow's colour with a white digit; `fillColor` is the `strokeColor` of its edge (here the default edge):
+
+```text
+step circle (value: 1):
+ellipse;aspect=fixed;html=1;fillColor=#18202b;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+```
+
+- The circle is its own cell, drawn after the edges and centred on a straight segment of the arrow, never on its end or on a bend.
+- It keeps at least 12px clear of the arrowhead. The head is about 13px long, so the circle ends at least 25px before the arrow's tip, and a segment that carries a circle is at least 60px long.
+- An edge label above the same segment moves up with offset (0, -10), so that it clears the circle.
+- The same circle, same colour and digit, marks the step in a text legend inside a box.
 
 ### Free notes and title
 
@@ -219,11 +250,12 @@ A chip is 30px high and a box is best 50px high next to it: then their centres d
 
 ### Edge modifiers
 
-Append to any edge kind:
+Append to any edge kind. The two dashes are not interchangeable: `4 3` means asynchronous and nothing else.
 
 | Modifier | Style | Meaning |
 |----------|-------|---------|
 | async | `dashed=1;dashPattern=4 3;` | asynchronous message or event (publishes, consumes) |
+| alternative path | `dashed=1;dashPattern=8 4;` | another way to the same place, in the main path's colour (e.g. a direct entry that bypasses a gateway) |
 | two-way | `startArrow=block;startFill=1;startSize=9;` | replication, Raft, sync both ways |
 
 ## BPMN kinds
@@ -268,3 +300,18 @@ Sequence flows are default edges; message flows are default edges with the async
 - Kafka: a group for the cluster, plain boxes for brokers with two-way edges between them, chips for topics (a deny chip for a dead-letter topic), async edges for publish and consume, a gate box for a schema registry.
 - Camunda 8: a group for the Zeebe cluster, boxes for brokers and gateways, two-way edges for Raft, data stores for Elasticsearch or OpenSearch.
 - C4 container level: zones as system boundaries, boxes with a "[Container: tech]" subtitle, person for users.
+
+## Legend
+
+A diagram that uses role colours (deny, gate, ok) carries a legend.
+
+- Each role colour in the diagram has a phrase that says what it means for the reader, not just its name: "checks access: lets in or refuses", "holds a secret: password or key, not for the browser".
+- When a role has a frame colour, every box with that role gets the frame. If one box that checks access is framed and another is not, the legend is wrong.
+- The legend lists only colours the diagram uses, and describes them as this diagram uses them.
+
+Draw it as a group labelled LEGEND, outside the zones. Each row is a 20px high sample and a text cell beside it, with 10px between rows; the first row starts 40px below the top of the group. The sample is an empty 30x20 box in the role's box style, a short edge for a colour used only on edges, or a step circle.
+
+```text
+legend text (value: <span style="font-weight:600">checks access:</span> lets in or refuses):
+text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+```

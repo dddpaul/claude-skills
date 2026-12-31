@@ -1,11 +1,11 @@
 ---
 id: TASK-89
 title: 'Studio preset: legend meanings, arrow step numbers and small layout rules'
-status: To Do
+status: In Progress
 assignee:
   - '@mac'
 created_date: '2026-12-31T11:59:08Z'
-updated_date: '2026-12-31T12:06:21Z'
+updated_date: '2026-12-31T12:23:02Z'
 labels: []
 dependencies: []
 priority: medium
@@ -55,11 +55,21 @@ This repo is public: generic style rules only, no project or company names.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 references/style-studio.md has a Legend section: each role colour gets a phrase saying what it means, and a role frame goes on every box with that role
-- [ ] #2 references/style-studio.md has a Step numbers section with the circle style (fillColor = edge colour, strokeColor=none, fontColor=#ffffff, fontSize=11) and the rule that the circle sits on a segment at least 12 px clear of the arrowhead
-- [ ] #3 references/style-studio.md states the 16:9 slide page (pageWidth 1720, pageHeight 968, PNG aspect 1.7-1.8) and the two-line label below a horizontal run at offset (0, 36)
-- [ ] #4 The dashes table in references/style-studio.md lists the alternative path (main path colour, dashPattern=8 4) next to async (4 3), which stays asynchronous only
-- [ ] #5 SKILL.md Checklist Before Output gains three studio checks: the legend matches the frames, step circles sit clear of arrowheads, and elements of one kind share naming and facts
-- [ ] #6 assets/studio-example.drawio contains a legend with meaning phrases and at least one step circle with strokeColor=none and fontColor=#ffffff, and still opens as valid XML (python -c 'import xml.etree.ElementTree as E; E.parse(...)')
-- [ ] #7 plugins/architect/.claude-plugin/plugin.json version is bumped by a patch; uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper failure
+- [x] #1 references/style-studio.md has a Legend section: each role colour gets a phrase saying what it means, and a role frame goes on every box with that role
+- [x] #2 references/style-studio.md has a Step numbers section with the circle style (fillColor = edge colour, strokeColor=none, fontColor=#ffffff, fontSize=11) and the rule that the circle sits on a segment at least 12 px clear of the arrowhead
+- [x] #3 references/style-studio.md states the 16:9 slide page (pageWidth 1720, pageHeight 968, PNG aspect 1.7-1.8) and the two-line label below a horizontal run at offset (0, 36)
+- [x] #4 The dashes table in references/style-studio.md lists the alternative path (main path colour, dashPattern=8 4) next to async (4 3), which stays asynchronous only
+- [x] #5 SKILL.md Checklist Before Output gains three studio checks: the legend matches the frames, step circles sit clear of arrowheads, and elements of one kind share naming and facts
+- [x] #6 assets/studio-example.drawio contains a legend with meaning phrases and at least one step circle with strokeColor=none and fontColor=#ffffff, and still opens as valid XML (python -c 'import xml.etree.ElementTree as E; E.parse(...)')
+- [x] #7 plugins/architect/.claude-plugin/plugin.json version is bumped by a patch; uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper failure
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan: (1) style-studio.md: add Legend, Step numbers, Slide page and Uniform elements rules, two-line label below a run, alternative-path dash next to async; (2) SKILL.md: three studio checks in Checklist Before Output; (3) studio-example.drawio: legend box with meaning phrases and step circles on the arrows; (4) architect plugin patch bump; (5) check geometry by script and, if a renderer is available, by a render.
+
+Verified: studio-example.drawio rendered to PNG with draw.io 32.7.4 (legend, circles and labels clear of borders and arrowheads); the (0, 36) two-line label and both dashes checked in a separate probe render. The arrowhead measures about 13px, hence the 60px minimum segment.
+Follow-up: studio-kafka-example.drawio and studio-bpmn-example.drawio use role colours but carry no legend yet; TASK-89 lists only studio-example.drawio.
+Follow-up: arch-pptx's style-studio-pptx.md does not have the alternative-path dash, step circles or legend rules.
+<!-- SECTION:NOTES:END -->

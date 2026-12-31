@@ -496,6 +496,12 @@ value="Line 1&#xa;Line 2&#xa;Line 3"
 9. ✅ Child geometry is relative to parent
 10. ✅ Labels are readable (fontSize ≥ 10)
 
+With the studio preset, also check:
+
+11. ✅ The legend matches the frames: every role colour has a meaning phrase, and every box with that role has the frame
+12. ✅ Step circles sit on straight segments, at least 12px clear of arrowheads
+13. ✅ Elements of one kind share one naming pattern and the same set of facts
+
 ## Troubleshooting
 
 | Issue | Solution |
