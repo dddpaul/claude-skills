@@ -2,8 +2,10 @@
 id: TASK-89
 title: 'Studio preset: legend meanings, arrow step numbers and small layout rules'
 status: To Do
-assignee: []
+assignee:
+  - '@mac'
 created_date: '2026-12-31T11:59:08Z'
+updated_date: '2026-12-31T12:06:21Z'
 labels: []
 dependencies: []
 priority: medium
