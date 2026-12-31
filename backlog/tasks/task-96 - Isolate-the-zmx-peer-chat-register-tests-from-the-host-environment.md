@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T18:42:00Z'
+updated_date: '2026-12-31T21:05:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -50,4 +50,6 @@ Commit: `a5a1761` - task-96: keep the host's second zmx folder out of the cli an
 Review: APPROVED 38f15566898bd5953b1bfface23f1c3744158b21
 
 Done: test_zpc_cli.py and test_zpc_register.py delete ZPC_ZMX_EXTRA (zpc.zmx.EXTRA_ENV) in an autouse fixture, so the six tests that listed the host's second zmx folder pass on any host; integrate no longer needs env -u ZPC_ZMX_EXTRA. Test-only, zmx-peer-chat stays 0.3.0.
+
+Follow-up: plugins/agent-chat/skills/agent-chat/tests/test_agent_chat_hook.py::test_a_wait_takes_over_the_lock_of_an_orphaned_wait[proc] is timing-flaky in the full suite: the first integrate of TASK-96 failed on it ('assert (0, "") == (2, "")' at test_agent_chat_hook.py:219, the hook returned 0 instead of 2), and so did one rerun of the checks; it passed 8/8 alone, 5/5 with its module and in 2 other full runs. It waits 0.1 s on a background thread; under the full suite's load the takeover can miss that window.
 <!-- SECTION:NOTES:END -->
