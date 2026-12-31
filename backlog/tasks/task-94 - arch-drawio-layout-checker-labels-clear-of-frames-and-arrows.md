@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T14:19:00Z'
-updated_date: '2026-12-31T16:28:00Z'
+updated_date: '2026-12-31T16:29:00Z'
 labels: []
 dependencies:
   - TASK-93
@@ -75,4 +75,6 @@ B3 — a free text cell's frame moves one width/height with labelPosition/vertic
 B4 — style-studio.md Layout check names label-overlap.
 From the review notes: edges that start or end at a free text cell and edges with strokeColor=none no longer count as obstacles; a label on a trunk shared with another edge still reports that edge (left as is: the label is ambiguous there).
 Checks after the fixes: ruff clean, format clean, no line over 88; architect tests 198 passed; full suite with the known deselect and env -u ZPC_ZMX_EXTRA: 936 passed; examples exit 0; the reviewer's ellipse and gateway fixtures are now clean, and the remaining 'done' finding in its fixtures is real (the render shows the circle outline broken under the label's background).
+
+Commit: `31529d9` - task-94: check labels against drawn outlines, edgeLabel defaults and label positions
 <!-- SECTION:NOTES:END -->
