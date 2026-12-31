@@ -2,8 +2,10 @@
 id: TASK-96
 title: Isolate the zmx-peer-chat register tests from the host environment
 status: To Do
-assignee: []
+assignee:
+  - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
+updated_date: '2026-12-31T18:32:00Z'
 labels: []
 dependencies: []
 priority: low
