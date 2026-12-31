@@ -3,11 +3,11 @@ id: TASK-90
 title: >-
   Studio preset: separate secret from deny, brighter gate, role fills and
   path-coloured arrows
-status: In Progress
+status: Done
 assignee:
   - '@mac'
 created_date: '2026-12-31T11:59:15Z'
-updated_date: '2026-12-31T12:52:54Z'
+updated_date: '2026-12-31T12:56:41Z'
 labels: []
 dependencies:
   - TASK-89
@@ -85,4 +85,8 @@ Follow-up: side (#8a94a3) and gate (#d08700) edge labels at 11.5px have about 3:
 Follow-up: studio-kafka-example.drawio uses role colours without the legend the preset asks for.
 
 Commit: `282195b` - task-90: separate secret from deny, brighten gate, fill role boxes and colour arrows by path in the studio preset; architect plugin 1.2.0
+
+Commit: `b676203` - task-90: align gate edge wording and the sample render size with the preset
+
+Review: APPROVED b676203bc907ecc06348c6e2ed47ffc0a222a26d
 <!-- SECTION:NOTES:END -->
