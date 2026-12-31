@@ -24,8 +24,8 @@ read or ``--page`` names no page of it. Rules:
   ``verticalAlign`` and the ``spacing`` keys; a free text cell's label moves
   with ``labelPosition`` and ``verticalLabelPosition``. Ellipses, rhombuses
   (also palette shapes with ``perimeter=ellipsePerimeter`` or
-  ``rhombusPerimeter``) and rounded or rotated rectangles count with their
-  drawn outline, other shapes as their rectangle;
+  ``rhombusPerimeter``), Tape Data with its tail and rounded or rotated
+  rectangles count with their drawn outline, other shapes as their rectangle;
 - ``text-padding`` (with ``--png``, an export of page N, ``--page``, default 1):
   the first text pixel is closer than 12px to the left or 8px to the top of its
   box.
@@ -86,6 +86,8 @@ CYLINDER_LID = 15
 ARC_PERCENT = 15
 LINE_ARCSIZE = 20  # draw.io's arcSize with absoluteArcSize=1, a diameter in px
 CURVE_STEPS = 8  # points per quarter of a curve in a shape's outline
+ROUND_SHAPES = ("ellipse", "doubleEllipse", "tapeData")
+PAST_PERIMETER = ("mindmapBang",)  # palette shapes drawn past their perimeter
 
 FRAMELESS = ("text", "group", "edgeLabel", "image")
 CONTAINER_TOP = "swimlane"
@@ -1014,28 +1016,40 @@ def _corner_radius(cell: Cell) -> float:
     return min(box.w, box.h) * cell.number("arcSize", ARC_PERCENT) / 100
 
 
+def _drawn_as(cell: Cell) -> str:
+    """Return the outline a shape draws: ``ellipse``, ``rhombus`` or ``box``.
+
+    A palette shape's perimeter key names its outline, except for a shape that
+    draws past its perimeter (``PAST_PERIMETER``).
+    """
+    shape = cell.style.get("shape", "")
+    perimeter = "" if shape in PAST_PERIMETER else cell.style.get("perimeter", "")
+    if (
+        "ellipse" in cell.style
+        or shape in ROUND_SHAPES
+        or perimeter == "ellipsePerimeter"
+    ):
+        return "ellipse"
+    if "rhombus" in cell.style or shape == "rhombus" or perimeter == "rhombusPerimeter":
+        return "rhombus"
+    return "box"
+
+
 def _outline(cell: Cell) -> list[tuple[Point, Point]]:
     """Return the line a shape draws as segments on the page.
 
-    Ellipses and rhombuses keep their shape, also a palette shape whose
-    perimeter is one (``perimeter=ellipsePerimeter``, ``rhombusPerimeter``), and
-    rounded rectangles their corners; any other shape counts as its rectangle.
-    Rotation is applied.
+    Ellipses and rhombuses keep their shape (``_drawn_as``), Tape Data its tail
+    along the bottom to the right corner, and rounded rectangles their corners;
+    any other shape counts as its rectangle. Rotation is applied.
     """
     box = cell.box
     (cx, cy), rx, ry = box.centre, box.w / 2, box.h / 2
-    shape, perimeter = cell.style.get("shape", ""), cell.style.get("perimeter", "")
-    if (
-        "ellipse" in cell.style
-        or shape in ("ellipse", "doubleEllipse")
-        or perimeter == "ellipsePerimeter"
-    ):
+    kind = _drawn_as(cell)
+    if kind == "ellipse":
         n = 4 * CURVE_STEPS
         turns = (2 * pi * i / n for i in range(n))
         points = [(cx + rx * cos(a), cy + ry * sin(a)) for a in turns]
-    elif (
-        "rhombus" in cell.style or shape == "rhombus" or perimeter == "rhombusPerimeter"
-    ):
+    elif kind == "rhombus":
         points = [(cx, box.y0), (box.x1, cy), (cx, box.y1), (box.x0, cy)]
     else:
         r = _corner_radius(cell)
@@ -1054,10 +1068,16 @@ def _outline(cell: Cell) -> list[tuple[Point, Point]]:
                 for k in range(steps + 1)
             )
         ]
+    segments = list(zip(points, points[1:] + points[:1]))
+    if cell.style.get("shape") == "tapeData":
+        segments.append(((cx, box.y1), (box.x1, box.y1)))
     degrees = cell.number("rotation", 0)
     if degrees:
-        points = [_turn(point, box.centre, degrees) for point in points]
-    return list(zip(points, points[1:] + points[:1]))
+        segments = [
+            (_turn(a, box.centre, degrees), _turn(b, box.centre, degrees))
+            for a, b in segments
+        ]
+    return segments
 
 
 def check_labels(page: Page) -> Iterator[Finding]:

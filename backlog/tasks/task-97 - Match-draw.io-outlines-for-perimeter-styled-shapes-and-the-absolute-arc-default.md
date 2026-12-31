@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T21:12:00Z'
+updated_date: '2026-12-31T21:23:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -45,4 +45,6 @@ Plan: in _outline, read perimeter=ellipsePerimeter as an ellipse and perimeter=r
 Checks: test_label_against_the_drawn_outline gains corner and crossing cases for an 80x80 shape=mxgraph.bpmn.event;perimeter=ellipsePerimeter and shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter cell; test_corner_radius covers 200x100 boxes (absolute: 10 by default, 15 with arcSize=30, 50 clamped with arcSize=400; relative: 15 by default, 30 with arcSize=30; none without rounded). All 5 perimeter/absolute-default cases fail on the old code. draw.io render (-s 2) of the four BPMN cases: the corner labels clear the circle and the diamond, the crossing labels sit on their line, as the checker reports; a rounded=1;absoluteArcSize=1 box renders a corner radius of 20.5 px at 2x (10.2 units, so arcSize 20). Examples exit 0; label-overlap findings on the earlier real diagrams unchanged (3). ruff check/format clean; architect 220 passed; full suite (host env, known deselect) 958 passed. architect 1.6.1 -> 1.6.2.
 
 Commit: `ffed51f` - task-97: draw perimeter-styled palette shapes and the absolute arc default as draw.io does
+
+Review 1: CHANGES REQUESTED at 597fdef6a56351abcb43c853c09988ff5ebc2444 (1 blocking): perimeter=ellipsePerimeter alone turned draw.io's stock Tape Data (shape=tapeData;...;perimeter=ellipsePerimeter) into a bare ellipse, dropping its tail along the bottom to the right corner, so a label on the tail that master reports went unreported; mindmapBang's scallops also reach past its ellipse. Fix: _drawn_as picks the outline kind; ROUND_SHAPES adds tapeData, whose outline gets the tail segment (rotated with the rest); PAST_PERIMETER = (mindmapBang,) ignores the perimeter key, so it counts as its rectangle as on master. Tests: Tape Data corner label clears it, a label on the tail fires, a mindmapBang corner label fires; the last two fail on 597fdef. The reviewer's fixture: new code reports the gateway crossing and the tail, master reported the tail and a false BPMN event corner. Docs name Tape Data's tail. Checks: architect 223 passed, full suite 961 passed (host env, known deselect), ruff check/format clean, examples exit 0.
 <!-- SECTION:NOTES:END -->
