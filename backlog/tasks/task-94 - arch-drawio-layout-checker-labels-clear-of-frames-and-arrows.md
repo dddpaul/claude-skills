@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T14:19:00Z'
-updated_date: '2026-12-31T16:09:00Z'
+updated_date: '2026-12-31T16:28:00Z'
 labels: []
 dependencies:
   - TASK-93
@@ -67,4 +67,12 @@ Checks: uv run ruff check . passes, ruff format clean, no line over 88; arch-dra
 Real-world check (local, not committed): on seven reviewed studio pages from another project the rule reported two labels; rendered with the draw.io CLI, both showed a cluster frame line running through the label text, and the estimated label boxes matched the rendered labels. No other label on those pages was reported.
 
 Commit: `16b6e61` - task-94: report labels that a frame or another arrow runs through
+
+Review 1: CHANGES REQUESTED at 3ec8e113bb7b11e8ed12ba4cba8f134b9fd5c120 (4 blocking). Fixes:
+B1 — an edgeLabel cell without align keys now defaults to left/top: draw.io's stylesheet has <add as="edgeLabel" extend="text"> and text sets align=left, verticalAlign=top (checked in /opt/drawio/resources/app.asar). Correction to the plan note: only an edge's own value defaults to centre/middle. test_edge_label_cell now covers draw.io's centred edgeLabel style and the bare default (silent at the anchor, firing when moved onto the frame).
+B2 — frames are the drawn outline (_outline): ellipse (32-point polygon), rhombus, rounded rectangle with draw.io's corner radius (_corner_radius, now shared with the text-padding mask), rotation applied; other shapes stay their rectangle. Tests: a label in a bounding-box corner clears a diamond, a circle, a pill's round end and a turned square, and crosses a plain rectangle, a diamond side and a pill's straight side.
+B3 — a free text cell's frame moves one width/height with labelPosition/verticalLabelPosition (mxGraphView.updateVertexLabelOffset); tested.
+B4 — style-studio.md Layout check names label-overlap.
+From the review notes: edges that start or end at a free text cell and edges with strokeColor=none no longer count as obstacles; a label on a trunk shared with another edge still reports that edge (left as is: the label is ambiguous there).
+Checks after the fixes: ruff clean, format clean, no line over 88; architect tests 198 passed; full suite with the known deselect and env -u ZPC_ZMX_EXTRA: 936 passed; examples exit 0; the reviewer's ellipse and gateway fixtures are now clean, and the remaining 'done' finding in its fixtures is real (the render shows the circle outline broken under the label's background).
 <!-- SECTION:NOTES:END -->
