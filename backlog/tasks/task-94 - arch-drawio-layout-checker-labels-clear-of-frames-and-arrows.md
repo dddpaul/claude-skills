@@ -1,11 +1,11 @@
 ---
 id: TASK-94
 title: 'arch-drawio layout checker: labels clear of frames and arrows'
-status: To Do
+status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T14:19:00Z'
-updated_date: '2026-12-31T16:01:00Z'
+updated_date: '2026-12-31T16:09:00Z'
 labels: []
 dependencies:
   - TASK-93
@@ -49,11 +49,20 @@ The draw.io CLI is not in the devcontainer, so no test may need it. This repo is
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 label-overlap reports an edge label (the edge's value or an edgeLabel child) whose estimated box a frame side of a box, zone or group runs through; tests show it firing on a label over a zone border and silent when the label sits inside the zone
-- [ ] #2 label-overlap reports an edge label that a segment of another edge runs through, and a free text cell that straddles a frame; tests show each firing on a bad case and silent on a good one
-- [ ] #3 The label position follows the edge geometry (relative x along the route, y across it, the offset point); a test moves a label off a frame with an offset point and the finding disappears
-- [ ] #4 checkIgnore=1 on the edge or on the text cell skips it; a test shows it
-- [ ] #5 uv run check_layout.py exits 0 on studio-example.drawio, studio-kafka-example.drawio and studio-bpmn-example.drawio
-- [ ] #6 The module docstring, the Validation table in SKILL.md (with the usual fix) and the Layout check section of references/style-studio.md name label-overlap
-- [ ] #7 plugins/architect/.claude-plugin/plugin.json gets a minor bump; uv run ruff check . and uv run pytest pass apart from the known test_decision_tree_helper failure, with no test needing the draw.io CLI
+- [x] #1 label-overlap reports an edge label (the edge's value or an edgeLabel child) whose estimated box a frame side of a box, zone or group runs through; tests show it firing on a label over a zone border and silent when the label sits inside the zone
+- [x] #2 label-overlap reports an edge label that a segment of another edge runs through, and a free text cell that straddles a frame; tests show each firing on a bad case and silent on a good one
+- [x] #3 The label position follows the edge geometry (relative x along the route, y across it, the offset point); a test moves a label off a frame with an offset point and the finding disappears
+- [x] #4 checkIgnore=1 on the edge or on the text cell skips it; a test shows it
+- [x] #5 uv run check_layout.py exits 0 on studio-example.drawio, studio-kafka-example.drawio and studio-bpmn-example.drawio
+- [x] #6 The module docstring, the Validation table in SKILL.md (with the usual fix) and the Layout check section of references/style-studio.md name label-overlap
+- [x] #7 plugins/architect/.claude-plugin/plugin.json gets a minor bump; uv run ruff check . and uv run pytest pass apart from the known test_decision_tree_helper failure, with no test needing the draw.io CLI
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan: interactive on WSL, like TASK-93. New section 'labels' in check_layout.py: _anchor_on follows mxGraphView.getPoint (x along the route from -1 to 1, y across the segment, then the offset point); _text_extent sizes the label with the existing text measuring and places it by align/verticalAlign and spacing as mxText does (edge labels default to centre/middle and fontSize 11, draw.io's edge default; free text cells to left/top); _label_place covers an edge's value, an edgeLabel child and a free text cell; check_labels reports a frame side of a framed vertex or a segment of another edge crossing the label box by more than 1px (the existing _crosses). Ignored cells are skipped as labels and as obstacles. labelPosition/verticalLabelPosition were left out: draw.io applies them to vertex labels, not to labels on edges.
+
+Checks: uv run ruff check . passes, ruff format clean, no line over 88; arch-drawio + architect tests 184 passed (14 new); full suite with the known deselect and env -u ZPC_ZMX_EXTRA: 922 passed. The three example assets exit 0 without changes.
+Real-world check (local, not committed): on seven reviewed studio pages from another project the rule reported two labels; rendered with the draw.io CLI, both showed a cluster frame line running through the label text, and the estimated label boxes matched the rendered labels. No other label on those pages was reported.
+<!-- SECTION:NOTES:END -->

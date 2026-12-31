@@ -577,3 +577,129 @@ def test_page_needs_a_png(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
         check_layout.main([str(path), "--page", "2"])
     assert stop.value.code == 2
     assert "--page needs --png" in capsys.readouterr().err
+
+
+# --- label-overlap ----------------------------------------------------------
+
+ABOVE = "verticalAlign=bottom;spacingBottom=2;"  # a label just above its line
+ZONE = "whiteSpace=wrap;html=1;strokeColor=#c3ccd7;fillColor=#eaf0f8;"
+NOTE = "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;"
+
+
+def labelled(
+    cell_id: str,
+    value: str,
+    source: str,
+    target: str,
+    style: str = RIGHT_TO_LEFT + ABOVE,
+    x: float = 0,
+    offset: tuple[float, float] | None = None,
+) -> str:
+    """Return the XML of an edge with a label at ``x`` and an ``offset`` point."""
+    shift = f'<mxPoint x="{offset[0]}" y="{offset[1]}" as="offset"/>' if offset else ""
+    return (
+        f'<mxCell id="{cell_id}" value={quoteattr(value)} style="{ORTHOGONAL}{style}" '
+        f'parent="1" source="{source}" target="{target}" edge="1">'
+        f'<mxGeometry x="{x}" relative="1" as="geometry">{shift}</mxGeometry></mxCell>'
+    )
+
+
+def _flow() -> list[str]:
+    """Two boxes 280px apart, joined at y=270; a zone's left side at x=300."""
+    return [
+        box("zone", 300, 100, 300, 300, style=ZONE),
+        box("a", 40, 240),
+        box("b", 440, 240),
+    ]
+
+
+def _overlaps(found: list[tuple[str, str, str]]) -> list[tuple[str, str]]:
+    return [(cell, detail) for cell, rule, detail in found if rule == "label-overlap"]
+
+
+@pytest.mark.parametrize(
+    ("x", "offset", "fires"),
+    [(0, None, True), (0.6, None, False), (0, (80, 0), False), (0, (0, -40), True)],
+)
+def test_edge_label_over_a_frame(findings, x: float, offset, fires: bool) -> None:
+    """In the middle of the route the label sits on the zone's side."""
+    cells = _flow() + [labelled("e", "publishes", "a", "b", x=x, offset=offset)]
+    expected = [("e", "label 'publishes' crosses the frame of zone")]
+    assert _overlaps(findings(*cells)) == (expected if fires else [])
+
+
+def test_label_follows_the_route(findings) -> None:
+    """x=-1 puts the label at the source end, on the frame of box a."""
+    cells = _flow() + [labelled("e", "publishes", "a", "b", x=-1)]
+    assert _overlaps(findings(*cells)) == [
+        ("e", "label 'publishes' crosses the frame of a")
+    ]
+
+
+def test_anchor_on_a_route() -> None:
+    route = [(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]
+    geometry = check_layout.ET.fromstring(
+        '<mxGeometry x="-0.5" y="10" relative="1">'
+        '<mxPoint x="3" y="4" as="offset"/></mxGeometry>'
+    )
+    assert check_layout._anchor_on(route, geometry) == (53.0, -6.0)
+    for x, point in ((-1, (0.0, 0.0)), (0, (100.0, 0.0)), (1, (100.0, 100.0))):
+        at = check_layout.ET.fromstring(f'<mxGeometry x="{x}" relative="1"/>')
+        assert check_layout._anchor_on(route, at) == point
+
+
+@pytest.mark.parametrize("offset", [None, (100, 0)])
+def test_edge_label_across_another_edge(findings, offset) -> None:
+    """A vertical edge at x=300 runs through a label left in the middle."""
+    cells = [
+        box("a", 40, 240),
+        box("b", 440, 240),
+        box("c", 270, 40, 60, 40),
+        box("d", 270, 420, 60, 40),
+        labelled("e", "publishes", "a", "b", offset=offset),
+        labelled("v", "", "c", "d", "exitX=0.5;exitY=1;entryX=0.5;entryY=0;"),
+    ]
+    expected = [("e", "label 'publishes' crosses edge v")]
+    assert _overlaps(findings(*cells)) == (expected if offset is None else [])
+
+
+def test_edge_label_cell(findings) -> None:
+    """An edgeLabel child of the edge is placed on the edge's route."""
+    child = (
+        '<mxCell id="lbl" value="retries" style="edgeLabel;html=1;" parent="e" '
+        'vertex="1" connectable="0"><mxGeometry x="{x}" relative="1" '
+        'as="geometry"/></mxCell>'
+    )
+    cells = _flow() + [labelled("e", "", "a", "b")]
+    assert _overlaps(findings(*cells, child.format(x=0))) == [
+        ("lbl", "label 'retries' crosses the frame of zone")
+    ]
+    assert _overlaps(findings(*cells, child.format(x=0.6))) == []
+
+
+@pytest.mark.parametrize(("x", "fires"), [(250, True), (320, False)])
+def test_free_text_straddling_a_frame(findings, x: int, fires: bool) -> None:
+    cells = _flow() + [box("note", x, 120, 160, 20, "A note on the zone", NOTE)]
+    expected = [("note", "text 'A note on the zone' crosses the frame of zone")]
+    assert _overlaps(findings(*cells)) == (expected if fires else [])
+
+
+def test_free_text_across_an_edge(findings) -> None:
+    cells = [
+        box("a", 40, 240),
+        box("b", 440, 240),
+        box("note", 200, 262, 160, 20, "A note on the line", NOTE),
+        labelled("e", "", "a", "b"),
+    ]
+    assert _overlaps(findings(*cells)) == [
+        ("note", "text 'A note on the line' crosses edge e")
+    ]
+
+
+def test_check_ignore_skips_the_label(findings) -> None:
+    ignored = RIGHT_TO_LEFT + ABOVE + "checkIgnore=1;"
+    cells = _flow() + [
+        labelled("e", "publishes", "a", "b", style=ignored),
+        box("note", 250, 120, 160, 20, "A note on the zone", NOTE + "checkIgnore=1;"),
+    ]
+    assert _overlaps(findings(*cells)) == []

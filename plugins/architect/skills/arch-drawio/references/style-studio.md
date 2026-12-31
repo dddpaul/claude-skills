@@ -78,7 +78,7 @@ uv run scripts/check_layout.py diagram.drawio
 uv run scripts/check_layout.py diagram.drawio --png diagram-2.png --page 2
 ```
 
-It finds arrows through boxes or closer than 12px to a frame, titles that wrap and text taller than its box. With a PNG export of one page (`--page`, counted from 1, default 1) it also measures the gap from each frame to its text: at least 12px on the left and 8px at the top. SKILL.md explains the rules under Validation and how to export each page under Render.
+It finds arrows through boxes or closer than 12px to a frame, titles that wrap, text taller than its box, and labels with a frame or another arrow running through them. With a PNG export of one page (`--page`, counted from 1, default 1) it also measures the gap from each frame to its text: at least 12px on the left and 8px at the top. SKILL.md explains the rules under Validation and how to export each page under Render.
 
 ## Slide page
 

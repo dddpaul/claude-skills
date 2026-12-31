@@ -17,14 +17,20 @@ read or ``--page`` names no page of it. Rules:
   target, nor a shape that holds one of them;
 - ``text-wrap``: a box title wraps or is wider than its box, or the text is
   taller than its box, measured with IBM Plex advance widths;
+- ``label-overlap``: a box or zone frame, or another arrow, runs through a
+  label: the label of an edge, an ``edgeLabel`` cell on it, or a free text
+  cell. The place of an edge label is an estimate of draw.io's: ``x`` along
+  the route, ``y`` across it, then the ``offset`` point, aligned by ``align``,
+  ``verticalAlign`` and the ``spacing`` keys;
 - ``text-padding`` (with ``--png``, an export of page N, ``--page``, default 1):
   the first text pixel is closer than 12px to the left or 8px to the top of its
   box.
 
 ``--page`` counts pages from 1, like ``drawio -x -p``.
 
-``checkIgnore=1`` in a cell's style takes the cell out of the two arrow rules,
-for deliberate places such as step circles on an arrow.
+``checkIgnore=1`` in a cell's style takes the cell out of the two arrow rules
+and of ``label-overlap``, for deliberate places such as step circles on an
+arrow.
 """
 
 from __future__ import annotations
@@ -66,6 +72,7 @@ SEMIBOLD_FROM = 600
 
 # draw.io defaults for keys a style leaves out
 FONT_SIZE = 12
+EDGE_FONT_SIZE = 11  # draw.io's size for labels on edges
 SPACING = 2
 SWIMLANE_HEADER = 40
 JETTY = 10
@@ -885,6 +892,116 @@ def check_text(cell: Cell) -> Iterator[Finding]:
         yield cell.id, "text-wrap", detail
 
 
+# --- labels -----------------------------------------------------------------
+
+
+def _anchor_on(points: Sequence[Point], geometry: ET.Element | None) -> Point:
+    """Return where draw.io anchors a label on a route (mxGraphView.getPoint).
+
+    ``x`` runs from -1 at the source end through 0 at the middle of the route to
+    1 at the target end, ``y`` moves the anchor across its segment and the
+    ``offset`` point moves it on the page.
+    """
+    gx, gy = _xy(geometry)
+    shift = _xy(None if geometry is None else geometry.find("mxPoint[@as='offset']"))
+    pairs = list(zip(points, points[1:]))
+    if not pairs:
+        return points[0][0] + shift[0], points[0][1] + shift[1]
+    lengths = [hypot(q[0] - p[0], q[1] - p[1]) for p, q in pairs]
+    dist = (gx / 2 + 0.5) * sum(lengths)
+    walked, index = 0.0, 0
+    while index < len(pairs) - 1 and dist >= walked + lengths[index]:
+        walked += lengths[index]
+        index += 1
+    (p, q), length = pairs[index], lengths[index]
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    factor, nx, ny = (dist - walked) / length, dy / length, dx / length
+    return (
+        p[0] + dx * factor + nx * gy + shift[0],
+        p[1] + dy * factor - ny * gy + shift[1],
+    )
+
+
+def _text_extent(cell: Cell, frame: Box, wraps: bool) -> Box | None:
+    """Return the box a cell's text takes in a frame, None when it has none.
+
+    The frame of a label on an edge is its anchor point. Alignment and spacing
+    work as in draw.io: ``align=left`` starts the text ``spacingLeft`` right of
+    the frame's left side, ``verticalAlign=bottom`` ends it above its bottom.
+    """
+    lines = _lines(cell)
+    base = cell.number("spacing", SPACING)
+    left, right, top, bottom = (
+        base + cell.number(f"spacing{side}", 0)
+        for side in ("Left", "Right", "Top", "Bottom")
+    )
+    room = frame.w - left - right if wraps else inf
+    widths = [width for line in lines for width in _wrap(line.chars, room)]
+    if not widths or max(widths) <= 0:
+        return None
+    w, h = max(widths), _text_height(lines, room, wraps)
+    free = "text" in cell.style
+    align = cell.style.get("align", "left" if free else "center")
+    valign = cell.style.get("verticalAlign", "top" if free else "middle")
+    cx, cy = frame.centre
+    x = {"left": frame.x0 + left, "right": frame.x1 - right - w}.get(
+        align, cx - w / 2 + (left - right) / 2
+    )
+    y = {"top": frame.y0 + top, "bottom": frame.y1 - bottom - h}.get(
+        valign, cy - h / 2 + (top - bottom) / 2
+    )
+    return Box(x, y, x + w, y + h)
+
+
+def _label_place(page: Page, cell: Cell) -> tuple[Box, str] | None:
+    """Return the box of a label's text and the id of the edge it labels.
+
+    A label is the value of an edge, a cell inside an edge (``edgeLabel``) or a
+    free text cell; the edge id of a free text cell is empty.
+    """
+    if cell.ignored or not cell.value or cell.style.get("noLabel") == "1":
+        return None
+    if cell.box:
+        if "text" not in cell.style:
+            return None
+        wraps = cell.style.get("whiteSpace") == "wrap"
+        extent = _text_extent(cell, cell.box, wraps)
+        return (extent, "") if extent else None
+    edge = cell if cell.is_edge else page.cells.get(cell.parent)
+    if not edge or not edge.is_edge or edge.ignored or edge.id not in page.paths:
+        return None
+    anchor = _anchor_on(page.paths[edge.id], cell.raw.find("mxGeometry"))
+    sized = replace(cell, style={"fontSize": str(EDGE_FONT_SIZE), **cell.style})
+    extent = _text_extent(sized, Box(*anchor, *anchor), wraps=False)
+    return (extent, edge.id) if extent else None
+
+
+def _sides(box: Box) -> list[tuple[Point, Point]]:
+    corners = [(box.x0, box.y0), (box.x1, box.y0), (box.x1, box.y1), (box.x0, box.y1)]
+    return list(zip(corners, corners[1:] + corners[:1]))
+
+
+def check_labels(page: Page) -> Iterator[Finding]:
+    """Yield the label-overlap findings of one page."""
+    frames = [c for c in page.vertices if c.framed and not c.ignored]
+    routes = {i: p for i, p in page.paths.items() if not page.cells[i].ignored}
+    for cell in page.cells.values():
+        place = _label_place(page, cell)
+        if place is None:
+            continue
+        extent, own = place
+        text = next((line.text for line in _lines(cell) if line.text), "")
+        what = f"{'label' if own else 'text'} {text[:40]!r} crosses"
+        for frame in frames:
+            sides = _sides(_bounds(frame))
+            if frame.id != cell.id and any(_crosses(*s, extent) for s in sides):
+                yield cell.id, "label-overlap", f"{what} the frame of {frame.id}"
+        for edge_id, points in routes.items():
+            segments = zip(points, points[1:])
+            if edge_id != own and any(_crosses(*s, extent) for s in segments):
+                yield cell.id, "label-overlap", f"{what} edge {edge_id}"
+
+
 # --- text padding on a render -----------------------------------------------
 
 
@@ -1097,7 +1214,8 @@ def check_padding(page: Page, png: Path) -> Iterator[Finding]:
 def check_page(page: Page) -> list[Finding]:
     """Run the rules that need no render over one page."""
     findings = [f for i in page.paths for f in check_edge(page, page.cells[i])]
-    return findings + [f for cell in page.vertices for f in check_text(cell)]
+    findings += [f for cell in page.vertices for f in check_text(cell)]
+    return findings + list(check_labels(page))
 
 
 def pick_page(pages: Sequence[Page], number: int) -> Page:

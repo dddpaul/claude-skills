@@ -520,10 +520,12 @@ The path is relative to this skill's folder. Each finding is one line, `<page>:<
 | `along-frame` | An arrow closer than 12px to a frame it runs beside or to a box corner, or a segment shorter than 12px | Move the waypoint or the connection point, align the two boxes |
 | `through-box` | An arrow across a cell that is neither its end nor a zone around its end | Route around with waypoints |
 | `text-wrap` | A title that wraps or is wider than its box, text taller than its box | Widen or heighten the box, shorten the text |
+| `label-overlap` | A frame of a box or zone, or another arrow, runs through a label: an edge's label, an `edgeLabel` cell or a free text cell | Move the label along its edge (`x` of its geometry) or with an `offset` point, make it a free text cell on the grid, or shorten it |
 | `text-padding` | With `--png` only (an export of page N, `--page`, default 1): text closer than 12px to the left or 8px to the top of its box | Set `spacingLeft` and `spacingTop` |
 
 - Text is measured in IBM Plex, so for other fonts the result is an estimate.
-- Add `checkIgnore=1` to the style of a cell that sits on an arrow on purpose, such as a step circle: the arrow rules then skip it.
+- Add `checkIgnore=1` to the style of a cell that sits on an arrow on purpose, such as a step circle: the arrow rules and `label-overlap` then skip it.
+- `label-overlap` estimates where draw.io puts a label, from the edge's route and the label's measured text; check labels close to a frame in the render as well.
 - Without waypoints the checker estimates the route draw.io picks; the rendered page shows the real one (see [Render](#render)).
 
 ### Render
@@ -550,7 +552,7 @@ uv run scripts/check_layout.py diagram.drawio --png diagram-2.png --page 2
   ```
 
 - **Timeout.** Where TLS connections to fonts.googleapis.com fail, an export of a file with `fontSource` cells was seen to hang without exiting; removing `fontSource` did not help, and the same export without network access worked. `timeout` turns the hang into an error: when it stops the export without a PNG, export again without network access.
-- **Look at each PNG** for what the checker does not see: labels lying on a frame or across an arrow, step circles over an arrowhead, frame and arrow colours against the legend, a slide page that fills its 16:9 frame ([Slide page](references/style-studio.md#slide-page)).
+- **Look at each PNG** for what the checker does not see: labels over other text, step circles over an arrowhead, frame and arrow colours against the legend, a slide page that fills its 16:9 frame ([Slide page](references/style-studio.md#slide-page)).
 
 Without the draw.io CLI, say in the output that the diagram was checked without a render.
 
