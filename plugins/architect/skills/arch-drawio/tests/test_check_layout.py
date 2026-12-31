@@ -762,6 +762,10 @@ def test_edge_label_cell(findings, style: str, offset, fires: bool) -> None:
     assert _overlaps(findings(*cells)) == (expected if fires else [])
 
 
+EVENT = "shape=mxgraph.bpmn.event;perimeter=ellipsePerimeter;outline=standard;"
+GATEWAY = "shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter;gwType=exclusive;"
+
+
 @pytest.mark.parametrize(
     ("shape", "at", "fires"),
     [
@@ -772,13 +776,29 @@ def test_edge_label_cell(findings, style: str, offset, fires: bool) -> None:
         ("rounded=1;arcSize=50;", (275, 192), True),
         ("rotation=45;", (282, 185), False),
         ("", (270, 195), True),
+        (EVENT, (270, 195), False),
+        (EVENT, (250, 205), True),
+        (GATEWAY, (270, 195), False),
+        (GATEWAY, (250, 205), True),
+        ("shape=tapeData;perimeter=ellipsePerimeter;", (270, 195), False),
+        ("shape=tapeData;perimeter=ellipsePerimeter;", (272, 266), True),
+        ("shape=mindmapBang;perimeter=ellipsePerimeter;", (270, 195), True),
+        ("shape=tapeData;perimeter=ellipsePerimeter;flipH=1;", (184, 266), True),
+        (
+            "shape=tapeData;perimeter=ellipsePerimeter;direction=south;",
+            (180, 264),
+            True,
+        ),
     ],
 )
 def test_label_against_the_drawn_outline(
     findings, shape: str, at: tuple[int, int], fires: bool
 ) -> None:
     """A label in a corner of a shape's bounding box clears a diamond, a circle,
-    a pill's round end and a turned square; it crosses a plain rectangle."""
+    a pill's round end, a turned square and BPMN palette shapes drawn round or
+    as a diamond; it crosses a plain rectangle, the tail of Tape Data, also
+    flipped or turned (then its rectangle), and a shape drawn past its
+    perimeter, which counts as its rectangle."""
     size = (160, 60) if "arcSize" in shape else (80, 80)
     cells = [
         box("s", 200, 200, *size, style=PLAIN + shape),
@@ -786,6 +806,25 @@ def test_label_against_the_drawn_outline(
     ]
     expected = [("note", "text 'Yes' crosses the frame of s")]
     assert _overlaps(findings(*cells)) == (expected if fires else [])
+
+
+@pytest.mark.parametrize(
+    ("style", "radius"),
+    [
+        ("rounded=1;absoluteArcSize=1;", 10),
+        ("rounded=1;absoluteArcSize=1;arcSize=30;", 15),
+        ("rounded=1;absoluteArcSize=1;arcSize=400;", 50),
+        ("rounded=1;", 15),
+        ("rounded=1;arcSize=30;", 30),
+        ("", 0),
+    ],
+)
+def test_corner_radius(drawio, style: str, radius: float) -> None:
+    """draw.io's corner radius of a 200x100 box: half of arcSize, 20 by default,
+    with absoluteArcSize=1, else arcSize percent of the shorter side, 15 by
+    default."""
+    (page,) = check_layout.load(drawio(box("a", 0, 0, 200, 100, style=PLAIN + style)))
+    assert check_layout._corner_radius(page.cells["a"]) == pytest.approx(radius)
 
 
 @pytest.mark.parametrize(

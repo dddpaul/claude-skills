@@ -525,7 +525,7 @@ The path is relative to this skill's folder. Each finding is one line, `<page>:<
 
 - Text is measured in IBM Plex, so for other fonts the result is an estimate.
 - Add `checkIgnore=1` to the style of a cell that sits on an arrow on purpose, such as a step circle: the arrow rules and `label-overlap` then skip it.
-- `label-overlap` estimates where draw.io puts a label, from the edge's route and the label's measured text; check labels close to a frame in the render as well. Ellipses, rhombuses and rounded or rotated rectangles are checked against their drawn outline, other shapes against their rectangle.
+- `label-overlap` estimates where draw.io puts a label, from the edge's route and the label's measured text; check labels close to a frame in the render as well. Ellipses, rhombuses (also palette shapes with `perimeter=ellipsePerimeter` or `perimeter=rhombusPerimeter`, such as BPMN events and gateways), Tape Data with its tail (its rectangle when flipped or turned) and rounded or rotated rectangles are checked against their drawn outline, other shapes against their rectangle.
 - Without waypoints the checker estimates the route draw.io picks; the rendered page shows the real one (see [Render](#render)).
 
 ### Render
