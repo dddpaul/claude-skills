@@ -20,41 +20,43 @@ from studio_pptx import Diagram  # noqa: E402
 def build() -> Diagram:
     """Place the sample diagram on one slide and return the deck."""
     d = Diagram()
-    d.title(40, 30, 600, "Order platform")
+    d.title(40, 40, 600, "Order platform")
 
-    customer = d.person(40, 310, 140, 60, "Customer", sub="web · mobile")
-    d.zone(240, 80, 740, 480, "Order platform", kind="internal")
-    d.zone(1060, 280, 200, 160, "Partners", kind="external")
-    d.zone(860, 580, 400, 120, "Archive", kind="repo")
+    customer = d.person(40, 350, 140, 50, "Customer", sub="web · mobile")
+    platform = d.zone(240, 120, 740, 470, "Order platform", kind="internal")
+    partners = d.zone(1060, 310, 200, 110, "Partners", kind="external")
+    archive = d.zone(1060, 460, 200, 130, "Archive", kind="repo")
 
-    gateway = d.box(280, 310, 180, 60, "API gateway", sub="auth · limits", kind="gate")
-    d.zone(270, 280, 200, 150, "Public edge", kind="fence")
-    service = d.box(540, 310, 200, 60, "Orders service", code="orders-svc")
-    d.box(280, 460, 180, 60, "Secrets", sub="signing keys", kind="secret")
-    partner = d.box(1080, 310, 160, 60, "Billing partner", sub="SaaS")
-    d.store(900, 620, 140, 60, "Cold storage", sub="S3")
+    edge_x, edge_y = platform.inner(0, 155)
+    gateway = d.box(
+        edge_x + 15, edge_y + 35, 180, 60, "API gateway", "auth · limits", kind="gate"
+    )
+    d.zone(edge_x, edge_y, 210, 130, "Public edge", kind="fence")
+    service = d.box(
+        *platform.inner(290, 190), 180, 60, "Orders service", code="orders-svc"
+    )
+    d.box(
+        *platform.inner(0, 360), 210, 60, "Secrets", sub="signing keys", kind="secret"
+    )
+    partner = d.box(*partners.inner(), 170, 60, "Billing partner", sub="SaaS")
+    d.store(*archive.inner(), 170, 80, "Cold storage", sub="S3")
 
-    d.group(540, 120, 400, 140, "Kafka cluster")
-    topic = d.chip(580, 180, 140, "orders.v1")
-    dlq = d.chip(760, 180, 140, "orders.dlq", kind="deny")
-    orders = d.store(800, 300, 140, 80, "orders", sub="PostgreSQL")
-    replica = d.store(800, 440, 140, 80, "replica", sub="PostgreSQL")
+    kafka = d.group(*platform.inner(290), 420, 80, "Kafka cluster")
+    topic = d.chip(*kafka.inner(), 150, "orders.v1")
+    dlq = d.chip(*kafka.inner(240), 150, "orders.dlq", kind="deny")
+    orders = d.store(*platform.inner(550, 180), 160, 80, "orders", sub="PostgreSQL")
+    replica = d.store(*platform.inner(550, 340), 160, 80, "replica", sub="PostgreSQL")
 
     d.edge(
         [customer.right(), gateway.left()],
         kind="path",
         label="HTTPS",
-        label_at=(190, 322),
+        label_at=(190, 357),
     )
     d.edge([gateway.right(), service.left()], kind="gate", label="checked")
     d.edge([service.right(), orders.left()], kind="ok", label="writes")
     d.edge([partner.left(), orders.right()], kind="deny", label="denied")
-    d.edge(
-        [service.top(0.55), topic.bottom()],
-        is_async=True,
-        label="publishes",
-        label_at=(658, 272),
-    )
+    d.edge([service.top(), topic.bottom()], is_async=True, label="publishes")
     d.edge([topic.right(), dlq.left()], kind="deny", is_async=True)
     d.edge([orders.bottom(), replica.top()], two_way=True, label="replication")
     return d

@@ -10,6 +10,12 @@ A restrained draw.io look: white boxes on lightly tinted zones, IBM Plex type, a
 
 All grid, spacing and routing rules from SKILL.md still apply: 10px grid for geometry, waypoints and label offsets, 40px horizontal and 30px vertical gaps, explicit entry and exit points, no edge through a box.
 
+**Grid exception.** Box sizes, zone positions and waypoints stay on the 10px grid. Three things may be off it:
+
+- a box in a zone, because of its 15px and 35px offsets (see [Padding grid](#padding-grid));
+- the centre line of an arrow corridor between two columns, which runs exactly midway between them;
+- the run of an arrow into or out of a box placed by those offsets, which keeps the line of the box's connection point so that it stays straight.
+
 ## Palette
 
 Light only. Use these seventeen values and nothing else.
@@ -56,8 +62,8 @@ The style was first drawn as SVG. These are the decisions made when moving it to
 | Letter-spacing, two-line text | Need `html=1`. Zone labels are `<span style="font-weight:600;letter-spacing:.08em">LABEL</span>`; box text is title, `<br>`, then a subtitle span. |
 | Mono text | `fontSource` is per cell and a font named only inside an html label is not loaded. So every Mono text (a code line, a chip, a code note, a code edge label) is its own cell whose style sets `fontFamily=IBM Plex Mono` and the Mono `fontSource`. |
 | Corner radius | `absoluteArcSize=1` with `arcSize` read as a diameter: 20, 16, 12 and 8 give the 10, 8, 6 and 4px radii. The person pill is the exception: `arcSize=50` without `absoluteArcSize`. |
-| Text inset | Geometry stays on the 10px grid; the 16px inset comes from `spacing=0;spacingLeft=16`. A code line inside a box is a text cell with the box's x and width, so its 16px inset matches the title. |
-| Zone label position | `spacingTop=13` on 10.5px text puts the baseline about 22px down. The fence uses `verticalAlign=bottom;spacingBottom=13` for its bottom-left label. Zone labels stay muted, the fence one included. |
+| Text inset | The 16px and 12px insets come from `spacing=0;spacingLeft=16;spacingTop=12`, not from the geometry. A code line inside a box is a text cell with the box's x and width, so its 16px inset matches the title. |
+| Zone label position | `spacingTop=12` on 10.5px text puts the baseline about 21px down. The fence uses `verticalAlign=bottom;spacingBottom=12` for its bottom-left label. Zone labels stay muted, the fence one included. |
 | Arrowheads | `endArrow=block;endFill=1;endSize=9`; the head takes the edge's `strokeColor`. Check the size against a render. |
 | Edge labels | `labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2` puts the label just above a horizontal run. On a vertical run add `verticalAlign=middle;align=left;spacingBottom=0;spacingLeft=6` to put it just to the right. A label stays at relative `x=0`; move it with an on-grid `offset` point, or use a free text cell on the grid. The one off-grid offset is (0, 36), for a two-line label below a run (see Edge labels). |
 | Dashes | `dashPattern` counts in stroke widths, so values are given as in the spec. |
@@ -74,9 +80,25 @@ Elements of one kind look alike:
 - One naming pattern: if one pod is `portal-ui`, every pod is named that way (`orders-api`, `api-gateway`), not "Orders service" next to it.
 - The same set of facts on each: if one pod shows a replica count, every pod shows it, the gateway's included.
 
+## Padding grid
+
+One set of offsets for every diagram, so that titles in a row sit on one line and columns share their edges:
+
+| What | Offset |
+|------|--------|
+| Text in a box, a zone or a group | 16px from the left, 12px from the top, top-aligned (a fence label: 12px from the bottom) |
+| Box in a zone, left and right | 15px inside the zone's sides |
+| Box in a zone, top | 35px below the zone's top, under the zone label |
+| Technology line in a box | 6px below the title or body text |
+
+- A column of boxes in a zone is 30px narrower than the zone. In a row, the first box is 15px from the left side and the last one 15px from the right side.
+- 15px and 35px are also the minimum: a box may sit deeper to line up with a neighbour outside the zone, never closer to the border.
+- A group, a data store, a chip or a nested zone in a zone follows the same offsets, and so does whatever sits in a group or a fence. A fence has its label at the bottom, so it also keeps 35px free above its bottom side.
+- Make the zone the `parent` of its boxes: their geometry is then relative, and the offsets read as `x="15" y="35"`.
+
 ## Zones
 
-Rounded rectangles, 10px radius. The label sits top-left, 16px in and about 22px down: 10.5px, semibold, uppercase, muted, letter-spacing .08em. Value: `<span style="font-weight:600;letter-spacing:.08em">EXTERNAL MODELS</span>`.
+Rounded rectangles, 10px radius. The label sits top-left, 16px in and 12px down (the baseline is about 21px down): 10.5px, semibold, uppercase, muted, letter-spacing .08em. Value: `<span style="font-weight:600;letter-spacing:.08em">EXTERNAL MODELS</span>`.
 
 | Zone | Fill | Stroke | Dash |
 |------|------|--------|------|
@@ -87,29 +109,29 @@ Rounded rectangles, 10px radius. The label sits top-left, 16px in and about 22px
 
 ```text
 external:
-rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#eaf0f8;strokeColor=#c3ccd7;strokeWidth=1;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#eaf0f8;strokeColor=#c3ccd7;strokeWidth=1;dashed=1;dashPattern=5 4;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 
 internal:
-rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#e9f4ec;strokeColor=#2c7a4b;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#e9f4ec;strokeColor=#2c7a4b;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 
 repo:
-rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#f1efe9;strokeColor=#c3ccd7;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#f1efe9;strokeColor=#c3ccd7;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 
 fence:
-rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#d08700;strokeWidth=1;dashed=1;dashPattern=3 4;align=left;verticalAlign=bottom;spacing=0;spacingLeft=16;spacingBottom=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#d08700;strokeWidth=1;dashed=1;dashPattern=3 4;align=left;verticalAlign=bottom;spacing=0;spacingLeft=16;spacingBottom=12;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 ```
 
 Zone label text style alone (for a free label cell, or appended to a group):
 
 ```text
-align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 ```
 
 Draw a fence after the zones it overlaps; it has no fill, so it never hides them.
 
 ## Boxes
 
-Rounded rectangles, 6px radius, text left-aligned 16px in. Title 13px semibold fg; under it a subtitle at 11.5px muted, or a code line at 11px IBM Plex Mono muted.
+Rounded rectangles, 6px radius, text left-aligned 16px in and top-aligned 12px down, whatever the amount of text. Title 13px semibold fg; under it a subtitle at 11.5px muted, or a code line at 11px IBM Plex Mono muted.
 
 | Box | Fill | Stroke | Width |
 |-----|------|--------|-------|
@@ -120,16 +142,16 @@ Rounded rectangles, 6px radius, text left-aligned 16px in. Title 13px semibold f
 
 ```text
 plain:
-rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1.2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 
 secret:
-rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f4effb;strokeColor=#6f4bb0;strokeWidth=1.6;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f4effb;strokeColor=#6f4bb0;strokeWidth=1.6;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 
 deny:
-rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fbebe9;strokeColor=#b3362b;strokeWidth=1.6;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fbebe9;strokeColor=#b3362b;strokeWidth=1.6;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 
 gate:
-rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff6e0;strokeColor=#d08700;strokeWidth=2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff6e0;strokeColor=#d08700;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 ```
 
 Box title and subtitle (the box's `value`, html-escaped in the XML attribute):
@@ -138,7 +160,13 @@ Box title and subtitle (the box's `value`, html-escaped in the XML attribute):
 <span style="font-weight:600">Claude Code</span><br><span style="font-size:11.5px;color:#5a6575">left pane · Anthropic</span>
 ```
 
-A box with a code line instead of a subtitle: the box holds only the title and is top-aligned — replace `verticalAlign=middle` with `verticalAlign=top;spacingTop=12` — and the code line is a separate cell 30px below the box top, same x and width, 20px high:
+A technology line names what the box is built with (language, framework, product). Set it 6px apart from the title and body text by a wrapper `div`, without a `<br>` before it; a box with a title and a technology line is 60px high:
+
+```html
+<span style="font-weight:600">Orders API</span><div style="margin-top:6px"><span style="font-size:11.5px;color:#5a6575">Java 21 · Spring</span></div>
+```
+
+A box with a code line instead of a subtitle: the box holds only the title, and the code line is a separate cell 30px below the box top, same x and width, 20px high:
 
 ```text
 code label:
@@ -244,7 +272,7 @@ For Kafka, Camunda 8 and C4 container diagrams. Same palette, same fonts.
 
 ```text
 group:
-rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 
 data store:
 shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1.2;align=center;verticalAlign=middle;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
@@ -262,7 +290,7 @@ person:
 rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1.2;align=center;verticalAlign=middle;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 ```
 
-A chip is 30px high and a box is best 50px high next to it: then their centres differ by a whole 10px step, and an edge from the box to the chip runs straight.
+Put a chip and the box it is joined to on one centre line, so that the edge between them runs straight. A 60px box placed 35px below the top of its zone and a 30px chip on the 10px grid both have centres that end in 5; when both start on the grid, make the box 50px high.
 
 ### Edge modifiers
 
@@ -281,7 +309,7 @@ Append to any edge kind. The two dashes are not interchangeable: `4 3` means asy
 | start event | circle 40x40 | panel | fg, 1.5 | below, 11.5px muted, centred |
 | end event | circle 40x40 | panel | fg, 3 | below, 11.5px muted, centred |
 | error end event | circle 40x40 | panel | deny, 3 | below, 11.5px in deny, centred |
-| task | rounded rectangle, 6px radius, 120x60 | panel | line, 1.2 | box title, centred |
+| task | rounded rectangle, 6px radius, 120x60 | panel | line, 1.2 | box title, 16px in and 12px down, as in a box |
 | exclusive gateway | rhombus 40x40 | panel | fg, 1.5 | above, 11.5px muted, centred |
 
 ```text
@@ -295,7 +323,7 @@ error end event:
 ellipse;aspect=fixed;html=1;fillColor=#ffffff;strokeColor=#b3362b;strokeWidth=3;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=2;fontSize=11.5;fontColor=#b3362b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 
 task (value: <span style="font-weight:600">Validate order</span>):
-rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1.2;align=center;verticalAlign=middle;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
+rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1.2;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=12;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;
 
 exclusive gateway:
 rhombus;html=1;fillColor=#ffffff;strokeColor=#18202b;strokeWidth=1.5;labelPosition=center;verticalLabelPosition=top;align=center;verticalAlign=bottom;spacingBottom=2;fontSize=11.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;

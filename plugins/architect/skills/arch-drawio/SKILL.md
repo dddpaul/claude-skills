@@ -38,7 +38,7 @@ Draw.io uses mxGraph XML format. Basic structure:
 
 ### Core Principles
 
-1. **Always use 10px grid alignment** — All coordinates should be multiples of 10
+1. **Always use 10px grid alignment** — All coordinates should be multiples of 10. Exception for the studio preset: the 15px and 35px offsets of boxes in zones and the centre line of an arrow corridor between two columns may be off the grid (see [references/style-studio.md](references/style-studio.md))
 2. **Minimum spacing between elements**: 40px horizontal, 30px vertical
 3. **Standard element sizes**:
    - Small boxes: 100x50
@@ -268,7 +268,7 @@ style="...fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#333333;..."
 | default | Always, unless the user asks for another preset | The palettes in Color Schemes above (Enterprise/Professional, Workflow/Process) |
 | studio | The user asks for "studio style" or the "studio preset" | [references/style-studio.md](references/style-studio.md) |
 
-Studio is a restrained look: white boxes on lightly tinted zones, IBM Plex type, and colour kept for meaning only (red for refused paths and losses, violet for secret holders, amber for gates and masking, green for trusted paths, blue arrows for the main path, grey for secondary ones). It replaces the colours, fonts and shape styles; the grid, spacing and routing rules in this file stay the same.
+Studio is a restrained look: white boxes on lightly tinted zones, IBM Plex type, and colour kept for meaning only (red for refused paths and losses, violet for secret holders, amber for gates and masking, green for trusted paths, blue arrows for the main path, grey for secondary ones). It replaces the colours, fonts and shape styles; the grid, spacing and routing rules in this file stay the same, apart from the studio exception in rule 1 of Core Principles.
 
 With studio, the patterns in this file (Kafka / event-driven, Camunda 8, Workflow/BPMN) are drawn with studio kinds instead of the default palette colours: zones and groups for clusters and boundaries, boxes, data stores, chips for topics, person for users, async and two-way edge modifiers, and the studio BPMN events, tasks and gateway. Worked examples: `assets/studio-example.drawio`, `assets/studio-kafka-example.drawio`, `assets/studio-bpmn-example.drawio`.
 
@@ -485,7 +485,7 @@ value="Line 1&#xa;Line 2&#xa;Line 3"
 
 ## Checklist Before Output
 
-1. ✅ All coordinates are multiples of 10
+1. ✅ All coordinates are multiples of 10 (studio: apart from the exception in rule 1 of Core Principles)
 2. ✅ Minimum 40px horizontal spacing between elements
 3. ✅ All arrows have explicit entry/exit points
 4. ✅ No arrow crosses through shapes
@@ -501,6 +501,7 @@ With the studio preset, also check:
 11. ✅ The legend matches the frames: every role colour has a meaning phrase, and every box with that role has the frame
 12. ✅ Step circles sit on straight segments, at least 12px clear of arrowheads
 13. ✅ Elements of one kind share one naming pattern and the same set of facts
+14. ✅ Box text starts 16px from the left and 12px from the top; boxes in a zone are at least 15px from its sides and 35px below its top
 
 ## Troubleshooting
 
