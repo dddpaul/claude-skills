@@ -222,6 +222,21 @@ def test_edge_routes(drawio, target, cell: str, expected) -> None:
     assert page.paths["e"] == expected
 
 
+def test_loop_without_waypoints_is_skipped(
+    drawio, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = drawio(box("a", 40, 40), edge(style="", target="a"))
+    assert check_layout.main([str(path)]) == 0
+    assert "Page:e: skipped" in capsys.readouterr().err
+
+
+def test_connection_point_in_the_centre_floats(drawio) -> None:
+    centre = "exitX=0.5;exitY=0.5;entryX=0.5;entryY=0.5;"
+    path = drawio(box("a", 40, 40), box("b", 300, 40), edge(style=centre))
+    (page,) = check_layout.load(path)
+    assert page.paths["e"] == [(160, 70), (300, 70)]
+
+
 # --- along-frame ------------------------------------------------------------
 
 
@@ -317,7 +332,7 @@ def test_title_wrap(findings) -> None:
 def test_text_taller_than_its_box(findings) -> None:
     text = TITLE.format("Orders API") + "<br>one<br>two<br>three"
     ((_, rule, detail),) = findings(box("a", 0, 0, 140, 60, text, BOX))
-    assert (rule, detail) == ("text-wrap", "text is 58px high, has 48px")
+    assert (rule, detail) == ("text-wrap", "text is 57.6px high, has 48px")
     assert not findings(box("a", 0, 0, 140, 80, text, BOX))
 
 
@@ -333,6 +348,17 @@ def test_text_without_wrapping_is_wider_than_its_cell(findings) -> None:
     assert rule == "text-wrap"
     assert detail.endswith("has 100px")
     assert not findings(box("a", 0, 0, 300, 20, note, style))
+
+
+def test_heading_and_font_tags_change_the_size(findings) -> None:
+    for text in ("<h1>Orders API</h1>", '<font size="6">Orders API</font>'):
+        assert findings(box("a", 0, 0, 100, 60, text, BOX))
+    assert not findings(box("a", 0, 0, 100, 60, "<h4>Orders API</h4>", BOX))
+
+
+def test_text_that_fits_exactly(findings) -> None:
+    style = PLAIN + "spacing=0;fontSize=14;"
+    assert not findings(box("a", 0, 0, 120, 50.4, "one<br>two<br>three", style))
 
 
 def test_label_outside_its_shape_is_not_measured(findings) -> None:
@@ -426,6 +452,57 @@ def test_png_cropped_to_the_drawing(
     image.save(png)
     assert check_layout.main([str(path), "--png", str(png)]) == 1
     assert "6.0px from the left" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("cropped", [True, False])
+def test_png_of_a_drawing_shaped_like_its_page(
+    drawio, tmp_path: Path, capsys: pytest.CaptureFixture[str], cropped: bool
+) -> None:
+    """The frames tell a 600x300 drawing from its 800x400 page."""
+    path = drawio(
+        box("a", 100, 50, 200, 60, "Orders API", BOX),
+        box("b", 500, 290, 200, 60, "Billing API", BOX),
+    )
+    x0, y0, size = (100, 50, (600, 300)) if cropped else (0, 0, (800, 400))
+    image = Image.new("RGB", size, "white")
+    draw = ImageDraw.Draw(image)
+    for x, y in ((100 - x0, 50 - y0), (500 - x0, 290 - y0)):
+        draw.rectangle([x, y, x + 199, y + 59], outline="#c3ccd7")
+        draw.rectangle([x + 4, y + 12, x + 80, y + 22], fill="black")
+    png = tmp_path / "same.png"
+    image.save(png)
+    assert check_layout.main([str(path), "--png", str(png)]) == 1
+    detail = "text-padding: text starts 4.0px from the left, under 12px"
+    assert capsys.readouterr().out.splitlines() == [
+        f"Page:a: {detail}",
+        f"Page:b: {detail}",
+    ]
+
+    Image.new("RGB", size, "white").save(png)
+    assert check_layout.main([str(path), "--png", str(png)]) == 2
+
+
+@pytest.mark.parametrize(
+    ("font_colour", "label"),
+    [
+        ("#ffffff", "Orders API"),
+        ("#fff", "Orders API"),
+        ("white", "Orders API"),
+        ("#000000", '<span style="color: rgb(255, 255, 255);">Orders API</span>'),
+        ("#000000", '<font color="#ffffff">Orders API</font>'),
+        ("#ffffff", '<span style="color:#12345">Orders API</span>'),
+    ],
+)
+def test_light_text_on_a_dark_fill(
+    drawio, tmp_path: Path, font_colour: str, label: str
+) -> None:
+    style = BOX + f"fillColor=#1d63b8;fontColor={font_colour};"
+    path = drawio(box("a", 100, 100, 200, 60, label, style))
+    image = Image.new("RGB", (200, 60), "#1d63b8")
+    ImageDraw.Draw(image).rectangle([4, 12, 80, 22], fill="white")
+    png = tmp_path / "dark.png"
+    image.save(png)
+    assert check_layout.main([str(path), "--png", str(png)]) == 1
 
 
 def test_unreadable_or_foreign_png(drawio, tmp_path: Path) -> None:

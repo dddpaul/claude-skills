@@ -40,6 +40,7 @@ from dataclasses import dataclass, field, replace
 from functools import cache
 from html import escape
 from html.parser import HTMLParser
+from itertools import compress
 from math import cos, hypot, inf, radians, sin
 from pathlib import Path
 
@@ -49,8 +50,11 @@ from PIL import Image, ImageColor, ImageDraw
 CLEARANCE = 12  # px between an arrow and a frame, a corner or its next bend
 MIN_LEFT = 12
 MIN_TOP = 8
+ROUNDING = 0.5  # px of text overflow too small to see
 SNAP = 1  # px under which two coordinates count as one line
 ASPECT_TOLERANCE = 0.03
+FRAME_SLACK = 1.5  # px a frame may be off its place in a PNG
+FRAME_COLOUR_SLACK = 60  # summed over red, green and blue
 
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 LINE_HEIGHT = 1.2  # draw.io's line height
@@ -69,10 +73,13 @@ ARC_PERCENT = 15
 FRAMELESS = ("text", "group", "edgeLabel", "image")
 CONTAINER_TOP = "swimlane"
 BLOCK_TAGS = {"div", "p", "li", "ul", "ol", "tr", "h1", "h2", "h3", "h4", "h5", "h6"}
+HEADING_EM = {"h1": 2, "h2": 1.5, "h3": 1.17, "h4": 1, "h5": 0.83, "h6": 0.67}
+FONT_TAG_PX = {"1": 10, "2": 13, "3": 16, "4": 18, "5": 24, "6": 32, "7": 48}
 VOID_TAGS = {"br", "hr", "img"}
 
 Point = tuple[float, float]
 Finding = tuple[str, str, str]  # cell id, rule, detail
+Colour = tuple[int, ...]
 
 
 # --- model ------------------------------------------------------------------
@@ -280,7 +287,7 @@ def load(path: Path) -> list[Page]:
                     paths[cell.id] = points
                 else:
                     print(
-                        f"{name}:{cell.id}: skipped, the edge has no end point",
+                        f"{name}:{cell.id}: skipped, the edge has no known route",
                         file=sys.stderr,
                     )
         size = (float(model.get("pageWidth") or 0), float(model.get("pageHeight") or 0))
@@ -360,6 +367,8 @@ def _anchor(edge: Cell, prefix: str, shape: Cell) -> Point | None:
     )
     inside = box.x0 < point[0] < box.x1 and box.y0 < point[1] < box.y1
     if inside and edge.style.get(f"{prefix}Perimeter") != "0":
+        if point == box.centre:
+            return None
         point = _project(box, point)
     return _turn(point, box.centre, shape.number("rotation", 0))
 
@@ -446,10 +455,11 @@ def _jetty(edge: Cell) -> float:
 
 
 def _edge_path(edge: Cell, cells: dict[str, Cell]) -> list[Point]:
-    """Turn an edge into its drawn points, or [] when an end is missing.
+    """Turn an edge into its drawn points, or [] when that is not known.
 
     An edge without an ``edgeStyle`` is drawn straight between its points, so
-    only the others get right angles.
+    only the others get right angles. The route of an edge with a missing end, or
+    of a loop without waypoints, is not known.
     """
     geometry = edge.raw.find("mxGeometry")
     if geometry is None:
@@ -473,6 +483,8 @@ def _edge_path(edge: Cell, cells: dict[str, Cell]) -> list[Point]:
             return []
         shapes.append(shape)
         ends.append(_anchor(edge, prefix, shape) if shape else absolute(loose))
+    if shapes[0] and shapes[0] is shapes[1] and not stops:
+        return []
     return _tidy(_join(edge, shapes, ends, stops))
 
 
@@ -589,14 +601,14 @@ def _frame_findings(points: list[Point], cell: Cell, own: bool) -> Iterator[str]
         side = _beside(p, q, box)
         if side:
             yield (
-                f"segment {_at(p)}-{_at(q)} runs {side[1]:.0f}px from the "
+                f"segment {_at(p)}-{_at(q)} runs {_px(side[1])} from the "
                 f"{side[0]} side of {cell.id}, under {CLEARANCE}px"
             )
     for point in (points[0], points[-1]):
         gap = _near_corner(point, box, own)
         if gap is not None:
             yield (
-                f"end {_at(point)} is {gap:.0f}px from a corner of {cell.id}, "
+                f"end {_at(point)} is {_px(gap)} from a corner of {cell.id}, "
                 f"under {CLEARANCE}px"
             )
 
@@ -610,7 +622,7 @@ def check_edge(page: Page, edge: Cell) -> Iterator[Finding]:
     for p, q in segments:
         length = hypot(q[0] - p[0], q[1] - p[1])
         if length < CLEARANCE:
-            detail = f"segment {_at(p)}-{_at(q)} is {length:.0f}px long"
+            detail = f"segment {_at(p)}-{_at(q)} is {_px(length)} long"
             yield edge.id, "along-frame", f"{detail}, under {CLEARANCE}px"
     for cell in page.vertices:
         if cell.ignored:
@@ -623,6 +635,10 @@ def check_edge(page: Page, edge: Cell) -> Iterator[Finding]:
         elif cell.framed:
             for detail in _frame_findings(points, cell, cell.id in own):
                 yield edge.id, "along-frame", detail
+
+
+def _px(value: float) -> str:
+    return f"{round(value, 1):g}px"
 
 
 def _at(point: Point) -> str:
@@ -718,9 +734,12 @@ class _Label(HTMLParser):
             )
         }
         font = self.stack[-1][1]
-        size = _css_px(css.get("font-size", ""), font.size, font.size)
+        size = font.size * HEADING_EM.get(tag, 1)
+        if tag == "font":
+            size = FONT_TAG_PX.get(attributes.get("size", ""), size)
+        size = _css_px(css.get("font-size", ""), font.size, size)
         weight = css.get("font-weight", "")
-        bold = font.bold or tag in ("b", "strong")
+        bold = font.bold or tag in ("b", "strong", *HEADING_EM)
         if weight:
             heavy = weight.isdigit() and int(weight) >= SEMIBOLD_FROM
             bold = heavy or weight in ("bold", "bolder")
@@ -853,13 +872,13 @@ def check_text(cell: Cell) -> Iterator[Finding]:
         widths = _wrap(line.chars, room if wraps else inf)
         if len(widths) > 1 and line is title and cell.framed:
             detail = f"title {line.text!r} wraps to {len(widths)} lines"
-            yield cell.id, "text-wrap", f"{detail} in {room:.0f}px"
-        elif max(widths) > room:
-            detail = f"{line.text!r} needs {max(widths):.0f}px"
-            yield cell.id, "text-wrap", f"{detail}, has {room:.0f}px"
+            yield cell.id, "text-wrap", f"{detail} in {_px(room)}"
+        elif max(widths) > room + ROUNDING:
+            detail = f"{line.text!r} needs {_px(max(widths))}"
+            yield cell.id, "text-wrap", f"{detail}, has {_px(room)}"
     need = _text_height(lines, room, wraps)
-    if need > height:
-        detail = f"text is {need:.0f}px high, has {height:.0f}px"
+    if need > height + ROUNDING:
+        detail = f"text is {_px(need)} high, has {_px(height)}"
         yield cell.id, "text-wrap", detail
 
 
@@ -880,34 +899,82 @@ def _drawing(page: Page) -> Box:
     )
 
 
+def _frame_hits(page: Page, image: Image.Image, area: Box) -> int:
+    """Count box frames that show in the PNG where ``area`` puts them."""
+    scale = image.width / area.w
+    hits = 0
+    for cell in filter(_is_panel, page.vertices):
+        box = cell.box
+        stroke = (_colours(cell.style.get("strokeColor", "")) or [(0, 0, 0)])[0]
+        for x, y, dx, dy in (
+            (box.x0, box.centre[1], FRAME_SLACK, 0),
+            (box.x1, box.centre[1], FRAME_SLACK, 0),
+            (box.centre[0], box.y0, 0, FRAME_SLACK),
+            (box.centre[0], box.y1, 0, FRAME_SLACK),
+        ):
+            left, top = (x - dx - area.x0) * scale, (y - dy - area.y0) * scale
+            right, bottom = left + 2 * dx * scale + 1, top + 2 * dy * scale + 1
+            strip = image.crop([round(v) for v in (left, top, right, bottom)])
+            data = strip.tobytes()
+            hits += any(
+                sum(abs(a - b) for a, b in zip(pixel, stroke)) < FRAME_COLOUR_SLACK
+                for pixel in zip(data[::3], data[1::3], data[2::3])
+            )
+    return hits
+
+
 def _png_area(page: Page, image: Image.Image) -> Box:
     """Return the part of the page a PNG shows.
 
-    draw.io exports either the whole page or, by default, the drawing alone;
-    the proportions of the PNG tell which.
+    draw.io exports either the whole page or, by default, the drawing alone.
+    The proportions of the PNG tell which; when both fit, the frames do.
     """
-    areas = [Box(0, 0, *page.size)] if page.size else []
-    areas.append(_drawing(page))
+    areas = [_drawing(page)]
+    if page.size:
+        areas.append(Box(0, 0, *page.size))
     shape = image.width / image.height
-
-    def mismatch(area: Box) -> float:
-        return abs(area.w / area.h / shape - 1) if area.w and area.h else inf
-
-    best = min(areas, key=mismatch)
-    if mismatch(best) > ASPECT_TOLERANCE:
+    fitting = [
+        area
+        for area in areas
+        if area.w and area.h and abs(area.w / area.h / shape - 1) <= ASPECT_TOLERANCE
+    ]
+    if not fitting:
         raise ValueError(
             f"the PNG is {image.width}x{image.height}px, which fits neither the "
             f"page nor the drawing of {page.name!r}"
         )
-    return best
+    if len(fitting) == 1 or fitting[0] == fitting[1]:
+        return fitting[0]
+    drawing, whole = (_frame_hits(page, image, area) for area in fitting)
+    if drawing == whole and any(map(_is_panel, page.vertices)):
+        raise ValueError(
+            f"cannot tell whether the PNG shows the page or the drawing of "
+            f"{page.name!r}, export it at 2x so that the box frames show"
+        )
+    return fitting[0] if drawing >= whole else fitting[1]
 
 
-def _text_colours(cell: Cell) -> list[tuple[int, int, int]]:
+def _colours(text: str) -> list[Colour]:
+    """Read the CSS colours in a text, leaving out what is not a colour."""
+    colours = []
+    for word in re.findall(r"rgba?\([^)]*\)|#?\w+", text):
+        if word.startswith("rgb"):
+            channels = re.findall(r"[\d.]+%?", word)[:3]
+            word = f"rgb({','.join(channels)})"
+        try:
+            colours.append(ImageColor.getrgb(word)[:3])
+        except ValueError:
+            continue
+    return colours
+
+
+def _text_colours(cell: Cell) -> list[Colour]:
     """Return the colours a label uses, from its style and its html."""
-    found = re.findall(r"(?<![-\w])color\s*[:=]\s*[\"']?(#\w+)", cell.value)
-    base = re.search(r"#[0-9a-fA-F]{6}\b", cell.style.get("fontColor", ""))
-    colours = [base[0] if base else "#000000", *found]
-    return [ImageColor.getrgb(c)[:3] for c in colours]
+    base = _colours(cell.style.get("fontColor", ""))[:1] or [(0, 0, 0)]
+    values = re.findall(
+        r"(?<![-\w])color\s*[:=]\s*[\"']?(rgba?\([^)]*\)|#?\w+)", cell.value
+    )
+    return base + [colour for value in values for colour in _colours(value)]
 
 
 def _is_panel(cell: Cell) -> bool:
@@ -981,22 +1048,24 @@ def _text_gaps(
         return None
     mask = _text_mask(page, cell, scale, size).tobytes()
     data = image.crop((left, top, left + size[0], top + size[1])).tobytes()
-    pixels = {
-        i: tuple(data[3 * i : 3 * i + 3]) for i, allowed in enumerate(mask) if allowed
-    }
-    if not pixels:
+    pixels = list(zip(data[::3], data[1::3], data[2::3]))
+    counts = Counter(compress(pixels, mask))
+    if not counts:
         return None
-    fill = Counter(pixels.values()).most_common(1)[0][0]
+    fill = counts.most_common(1)[0][0]
     colours = _text_colours(cell)
 
-    @cache
-    def is_text(pixel: tuple[int, ...]) -> bool:
-        def distance(colour: tuple[int, ...]) -> int:
-            return sum((a - b) ** 2 for a, b in zip(pixel, colour))
+    def distance(pixel: Colour, colour: Colour) -> int:
+        return sum((a - b) ** 2 for a, b in zip(pixel, colour))
 
-        return min(map(distance, colours)) < distance(fill)
-
-    found = [divmod(i, size[0]) for i, pixel in pixels.items() if is_text(pixel)]
+    text = {
+        p for p in counts if min(distance(p, c) for c in colours) < distance(p, fill)
+    }
+    found = [
+        divmod(i, size[0])
+        for i, (pixel, allowed) in enumerate(zip(pixels, mask))
+        if allowed and pixel in text
+    ]
     if not found:
         return None
     return min(x for _, x in found) / scale, min(y for y, _ in found) / scale
