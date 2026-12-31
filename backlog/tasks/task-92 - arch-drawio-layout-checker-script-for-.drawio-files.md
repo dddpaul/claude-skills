@@ -1,11 +1,11 @@
 ---
 id: TASK-92
 title: 'arch-drawio: layout checker script for .drawio files'
-status: To Do
+status: In Progress
 assignee:
   - '@mac'
 created_date: '2026-12-31T11:59:31Z'
-updated_date: '2026-12-31T13:27:32Z'
+updated_date: '2026-12-31T13:41:33Z'
 labels: []
 dependencies:
   - TASK-91
@@ -54,11 +54,22 @@ This repo is public: generic style rules only, no project or company names.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 uv run plugins/architect/skills/arch-drawio/scripts/check_layout.py <file> prints '<page>:<cell id>: <rule>: <detail>' lines and exits 1 on findings, 0 when clean, 2 on a parse error
-- [ ] #2 Tests with synthetic .drawio fixtures show each of along-frame (near a parallel side, near a corner, short segment), through-box (with checkIgnore=1 honoured) and text-wrap firing on a bad case and silent on a good one
-- [ ] #3 A test with a synthetic PNG made by Pillow shows text-padding firing for a left gap under 12 px or a top gap under 8 px and silent otherwise
-- [ ] #4 IBM Plex Sans Regular and SemiBold and IBM Plex Mono Regular TTFs and OFL.txt are under assets/fonts/, and text-wrap reads them with fontTools
-- [ ] #5 The script exits 0 on the three example .drawio assets
-- [ ] #6 SKILL.md (checklist and Validation) and references/style-studio.md name the script and say to run it before output; README.md mentions it
-- [ ] #7 plugins/architect/.claude-plugin/plugin.json version gets a minor bump; uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper failure, with no test needing the draw.io CLI
+- [x] #1 uv run plugins/architect/skills/arch-drawio/scripts/check_layout.py <file> prints '<page>:<cell id>: <rule>: <detail>' lines and exits 1 on findings, 0 when clean, 2 on a parse error
+- [x] #2 Tests with synthetic .drawio fixtures show each of along-frame (near a parallel side, near a corner, short segment), through-box (with checkIgnore=1 honoured) and text-wrap firing on a bad case and silent on a good one
+- [x] #3 A test with a synthetic PNG made by Pillow shows text-padding firing for a left gap under 12 px or a top gap under 8 px and silent otherwise
+- [x] #4 IBM Plex Sans Regular and SemiBold and IBM Plex Mono Regular TTFs and OFL.txt are under assets/fonts/, and text-wrap reads them with fontTools
+- [x] #5 The script exits 0 on the three example .drawio assets
+- [x] #6 SKILL.md (checklist and Validation) and references/style-studio.md name the script and say to run it before output; README.md mentions it
+- [x] #7 plugins/architect/.claude-plugin/plugin.json version gets a minor bump; uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper failure, with no test needing the draw.io CLI
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan: (1) vendor Plex TTFs + OFL.txt from the IBM/plex releases; (2) scripts/check_layout.py: parse pages (plain, compressed, UserObject), absolute geometry, orthogonal edge routes, rules along-frame / through-box / text-wrap / text-padding; (3) tests with synthetic fixtures; (4) fix the three examples; (5) SKILL.md, style-studio.md, README, plugin.json 1.4.0.
+
+Implemented scripts/check_layout.py with four rules. Decisions: an edge without edgeStyle keeps its straight segments, as draw.io draws it; through-box also spares any shape that lies around an end (zones often are not the parent), and an ancestor of either end, because a literal 'ancestor of both' would flag every cross-zone arrow; checkIgnore=1 skips both arrow rules; text-padding takes the page or the cropped drawing by the PNG's proportions, and measures the first page. Studio example: trusted arrow moved from 10px to 20px beside the repository zone, page 1000px wide, step circles carry checkIgnore=1. fonttools and pillow are explicit dev dependencies for the tests. Not verified: a real draw.io PNG export, the CLI is not in the devcontainer.
+Follow-up: the 'Complete Example: Microservice Architecture' in arch-drawio SKILL.md fails the checker (gw-a and gw-c leave the gateway at its corners, b-db runs through the bus).
+
+Commit: `05459fb` - task-92: add a layout checker for .drawio files
+<!-- SECTION:NOTES:END -->
