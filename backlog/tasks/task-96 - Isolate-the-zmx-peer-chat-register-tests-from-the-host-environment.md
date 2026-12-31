@@ -1,11 +1,11 @@
 ---
 id: TASK-96
 title: Isolate the zmx-peer-chat register tests from the host environment
-status: In Progress
+status: Done
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T18:36:00Z'
+updated_date: '2026-12-31T18:42:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -46,4 +46,8 @@ Plan: the host variable ZPC_ZMX_EXTRA breaks 6 tests, not 1: with ZPC_ZMX_EXTRA=
 Checks: an autouse fixture _no_extra_folder deletes EXTRA_ENV (ZPC_ZMX_EXTRA, the constant from zpc.zmx) in test_zpc_cli.py and test_zpc_register.py. uv run pytest plugins/zmx-peer-chat: 204 passed with the host's value (/usr/local/bin/agterm-server-zmx), with ZPC_ZMX_EXTRA=/nonexistent and with it unset; the old tests give 6 failed with /nonexistent. Full suite with the host environment (no env -u, known deselect): 948 passed. ruff check and format clean. Only the two test files change; zmx-peer-chat stays 0.3.0.
 
 Commit: `a5a1761` - task-96: keep the host's second zmx folder out of the cli and register tests
+
+Review: APPROVED 38f15566898bd5953b1bfface23f1c3744158b21
+
+Done: test_zpc_cli.py and test_zpc_register.py delete ZPC_ZMX_EXTRA (zpc.zmx.EXTRA_ENV) in an autouse fixture, so the six tests that listed the host's second zmx folder pass on any host; integrate no longer needs env -u ZPC_ZMX_EXTRA. Test-only, zmx-peer-chat stays 0.3.0.
 <!-- SECTION:NOTES:END -->
