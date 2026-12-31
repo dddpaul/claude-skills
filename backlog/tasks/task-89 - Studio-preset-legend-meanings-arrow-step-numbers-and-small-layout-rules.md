@@ -1,11 +1,11 @@
 ---
 id: TASK-89
 title: 'Studio preset: legend meanings, arrow step numbers and small layout rules'
-status: In Progress
+status: Done
 assignee:
   - '@mac'
 created_date: '2026-12-31T11:59:08Z'
-updated_date: '2026-12-31T12:23:02Z'
+updated_date: '2026-12-31T12:30:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -72,4 +72,11 @@ Plan: (1) style-studio.md: add Legend, Step numbers, Slide page and Uniform elem
 Verified: studio-example.drawio rendered to PNG with draw.io 32.7.4 (legend, circles and labels clear of borders and arrowheads); the (0, 36) two-line label and both dashes checked in a separate probe render. The arrowhead measures about 13px, hence the 60px minimum segment.
 Follow-up: studio-kafka-example.drawio and studio-bpmn-example.drawio use role colours but carry no legend yet; TASK-89 lists only studio-example.drawio.
 Follow-up: arch-pptx's style-studio-pptx.md does not have the alternative-path dash, step circles or legend rules.
+
+Commit: `b7a0d85` - task-89: add legend, step number, slide page, uniform element and alternative path rules to the studio preset; architect plugin 1.1.1
+
+Review: APPROVED b7a0d85f61c7084c01c60615957fc2a45842503b
+Final gates: ruff passes; pytest 789 passed, 1 failed (known test_decision_tree_helper).
+Follow-up: test_zpc_register.py::test_the_log_says_why_the_footer_check_set_no_label failed once in four full runs; it waits for the log file to exist and then reads it at once, so it can read before the line is written.
+Follow-up: the Legend section could say that zone strokes are not role frames (green also frames the INTERNAL MODEL zone in studio-example.drawio, where the legend shows green only as an arrow).
 <!-- SECTION:NOTES:END -->
