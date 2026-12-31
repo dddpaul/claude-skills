@@ -9,6 +9,13 @@ import zpc_fakes  # noqa: F401 - puts the zpc package on sys.path
 
 from zpc.cli import is_tested_codex, main
 from zpc.common import TESTED_CODEX_CLI
+from zpc.zmx import EXTRA_ENV
+
+
+@pytest.fixture(autouse=True)
+def _no_extra_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep a second zmx folder the host configures out of the tests."""
+    monkeypatch.delenv(EXTRA_ENV, raising=False)
 
 
 @pytest.mark.parametrize(

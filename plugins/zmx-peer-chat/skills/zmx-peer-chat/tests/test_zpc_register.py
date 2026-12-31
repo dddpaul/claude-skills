@@ -55,10 +55,17 @@ from zpc.register import (
     bind_in_background,
     prepare,
 )
-from zpc.zmx import Session, Zmx
+from zpc.zmx import EXTRA_ENV, Session, Zmx
 
 
 BIN = Path(__file__).resolve().parents[3] / "bin" / "zmx-peer-chat"
+
+
+@pytest.fixture(autouse=True)
+def _no_extra_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep a second zmx folder the host configures out of the tests."""
+    monkeypatch.delenv(EXTRA_ENV, raising=False)
+
 
 # The wall clock at the snapshot; the fake threads' times are on the same scale.
 SINCE = 1000
