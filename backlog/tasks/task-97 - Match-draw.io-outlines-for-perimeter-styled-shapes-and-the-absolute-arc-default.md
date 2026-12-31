@@ -4,8 +4,10 @@ title: >-
   Match draw.io outlines for perimeter-styled shapes and the absolute arc
   default
 status: To Do
-assignee: []
+assignee:
+  - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
+updated_date: '2026-12-31T21:08:00Z'
 labels: []
 dependencies: []
 priority: low
