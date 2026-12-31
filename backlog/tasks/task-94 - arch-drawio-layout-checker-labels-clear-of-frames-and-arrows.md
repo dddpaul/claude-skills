@@ -65,4 +65,6 @@ Plan: interactive on WSL, like TASK-93. New section 'labels' in check_layout.py:
 
 Checks: uv run ruff check . passes, ruff format clean, no line over 88; arch-drawio + architect tests 184 passed (14 new); full suite with the known deselect and env -u ZPC_ZMX_EXTRA: 922 passed. The three example assets exit 0 without changes.
 Real-world check (local, not committed): on seven reviewed studio pages from another project the rule reported two labels; rendered with the draw.io CLI, both showed a cluster frame line running through the label text, and the estimated label boxes matched the rendered labels. No other label on those pages was reported.
+
+Commit: `16b6e61` - task-94: report labels that a frame or another arrow runs through
 <!-- SECTION:NOTES:END -->
