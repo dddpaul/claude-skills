@@ -3,11 +3,11 @@ id: TASK-97
 title: >-
   Match draw.io outlines for perimeter-styled shapes and the absolute arc
   default
-status: In Progress
+status: Done
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T21:33:00Z'
+updated_date: '2026-12-31T21:37:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -53,4 +53,8 @@ Commit: `c672551` - task-97: keep Tape Data's tail and skip shapes drawn past th
 Review 2: CHANGES REQUESTED at 4b3d027affcef2134e167614315261039f03a06c (1 blocking): the tail was always placed at the bottom right, but Arrange > Flip (flipH/flipV) and Arrange > Turn (direction south/west/north, which also swaps w and h) move it in draw.io, so labels on those tails that master reports went unreported. Fix (the reviewer's conservative option): _drawn_as returns box for Tape Data with flipH=1, flipV=1 or a direction other than east (_flipped_or_turned), as master did; the tail is added only to the unflipped, unturned ellipse. Tests: a flipH Tape Data and a direction=south Tape Data, each with a label on draw.io's real tail (render checked, labels clear of the circle), fire; both fail on 4b3d027. The reviewer's flip3 fixture reports all five tail labels, as master. Docs say Tape Data counts as its rectangle when flipped or turned. Checks: architect 225 passed, full suite 963 passed, ruff check/format clean, examples exit 0.
 
 Commit: `3c7dd5f` - task-97: count flipped or turned Tape Data as its rectangle
+
+Review: APPROVED 9a7ac7fdbf473b6c64ec22490788f1bafcc60ba7
+
+Done: label-overlap checks palette shapes by their perimeter key (perimeter=ellipsePerimeter as an ellipse, rhombusPerimeter as a diamond: BPMN events and gateways), Tape Data as an ellipse with its tail (its rectangle when flipped or turned), mindmapBang as its rectangle; _corner_radius defaults arcSize to 20 with absoluteArcSize=1 (draw.io's LINE_ARCSIZE), shared with the text-padding mask. architect 1.6.2. Three review rounds.
 <!-- SECTION:NOTES:END -->
