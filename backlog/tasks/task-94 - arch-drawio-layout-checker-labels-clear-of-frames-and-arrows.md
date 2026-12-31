@@ -2,8 +2,10 @@
 id: TASK-94
 title: 'arch-drawio layout checker: labels clear of frames and arrows'
 status: To Do
-assignee: []
+assignee:
+  - '@wsl'
 created_date: '2026-12-31T14:19:00Z'
+updated_date: '2026-12-31T16:01:00Z'
 labels: []
 dependencies:
   - TASK-93
