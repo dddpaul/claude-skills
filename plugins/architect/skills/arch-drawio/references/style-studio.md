@@ -75,10 +75,10 @@ Before output, run the checker from the skill folder and fix what it reports:
 
 ```bash
 uv run scripts/check_layout.py diagram.drawio
-uv run scripts/check_layout.py diagram.drawio --png diagram.png
+uv run scripts/check_layout.py diagram.drawio --png diagram-2.png --page 2
 ```
 
-It finds arrows through boxes or closer than 12px to a frame, titles that wrap and text taller than its box. With a PNG export of the first page it also measures the gap from each frame to its text: at least 12px on the left and 8px at the top. SKILL.md explains the rules under Validation.
+It finds arrows through boxes or closer than 12px to a frame, titles that wrap and text taller than its box. With a PNG export of one page (`--page`, counted from 1, default 1) it also measures the gap from each frame to its text: at least 12px on the left and 8px at the top. SKILL.md explains the rules under Validation and how to export each page under Render.
 
 ## Slide page
 

@@ -3,11 +3,11 @@ id: TASK-93
 title: >-
   arch-drawio: render step with the draw.io CLI and a page option for the PNG
   check
-status: To Do
+status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T14:18:00Z'
-updated_date: '2026-12-31T15:44:00Z'
+updated_date: '2026-12-31T15:49:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -56,11 +56,21 @@ This repo is public: generic rules only, no project or company names.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 check_layout.py --png <png> --page N runs text-padding against page N (1-based, default 1) and prints its findings under page N's name; a test with a synthetic two-page .drawio and a Pillow PNG of page 2 shows it
-- [ ] #2 --page below 1 or past the last page exits 2 with a message naming the page count, and --page without --png exits 2; tests cover both
-- [ ] #3 SKILL.md Validation has a Render subsection with the command 'timeout 180 drawio -x -f png -p N -o <file.png> <file.drawio>', the 1-based page number matching --page, and the pitfall that a page past the last exits 0 and writes the last page
-- [ ] #4 The Render subsection covers headless Linux (xvfb-run -a with --no-sandbox), installing the fonts from assets/fonts/ with an fc-match check for IBM Plex Sans and IBM Plex Mono, and running under timeout with the network-off fallback when the export hangs
-- [ ] #5 The Render subsection lists what to look at in each PNG that the checker does not check, and the line 'Look at the rendered diagram as well when you can' is replaced by a pointer to Render
-- [ ] #6 The module docstring, the --png help, the text-padding row of the Validation table and the Layout check section of references/style-studio.md no longer say the PNG must be of the first page
-- [ ] #7 plugins/architect/.claude-plugin/plugin.json gets a minor bump; uv run ruff check . and uv run pytest pass apart from the known test_decision_tree_helper failure, with no test needing the draw.io CLI
+- [x] #1 check_layout.py --png <png> --page N runs text-padding against page N (1-based, default 1) and prints its findings under page N's name; a test with a synthetic two-page .drawio and a Pillow PNG of page 2 shows it
+- [x] #2 --page below 1 or past the last page exits 2 with a message naming the page count, and --page without --png exits 2; tests cover both
+- [x] #3 SKILL.md Validation has a Render subsection with the command 'timeout 180 drawio -x -f png -p N -o <file.png> <file.drawio>', the 1-based page number matching --page, and the pitfall that a page past the last exits 0 and writes the last page
+- [x] #4 The Render subsection covers headless Linux (xvfb-run -a with --no-sandbox), installing the fonts from assets/fonts/ with an fc-match check for IBM Plex Sans and IBM Plex Mono, and running under timeout with the network-off fallback when the export hangs
+- [x] #5 The Render subsection lists what to look at in each PNG that the checker does not check, and the line 'Look at the rendered diagram as well when you can' is replaced by a pointer to Render
+- [x] #6 The module docstring, the --png help, the text-padding row of the Validation table and the Layout check section of references/style-studio.md no longer say the PNG must be of the first page
+- [x] #7 plugins/architect/.claude-plugin/plugin.json gets a minor bump; uv run ruff check . and uv run pytest pass apart from the known test_decision_tree_helper failure, with no test needing the draw.io CLI
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan: interactive on WSL (Ralph devcontainer build failed twice on the CPython download). check_layout.py: add --page N (1-based, default 1), validate range (exit 2 with page count), --page without --png is an argparse error, text-padding runs on pages[N-1]; docstring and --png help. Tests: synthetic two-page file + Pillow PNG of page 2. SKILL.md Validation: Render subsection (command, 1-based page, out-of-range pitfall, xvfb, fonts with fc-match, timeout and network-off fallback, what to look at); replace 'Look at the rendered diagram' line; table row. style-studio.md Layout check wording. plugin.json minor bump.
+
+Checks: uv run ruff check . passes; arch-drawio tests 72 passed (8 new for --page). Full pytest with the known deselect: 908 passed, 1 failed — test_zpc_register.py::test_without_the_extra_env_only_the_default_folder_is_listed fails only because this host sets ZPC_ZMX_EXTRA (the test does not clear it); with env -u ZPC_ZMX_EXTRA the file passes 71/71. Unrelated to this task.
+Verified on a Linux host with draw.io: --page 2 and --page 3 with real exports of a three-page file report text-padding under the named page only; a PNG of page 2 checked as page 3 gives 32 false text-padding findings (why the docs say to pass the same N to -p and --page); --page 9 exits 2 where drawio -p 9 exits 0 and writes the last page. fc-scan confirms the vendored TTFs carry the family names IBM Plex Sans and IBM Plex Mono used in the fc-match check.
+Follow-up: test_zpc_register.py::test_without_the_extra_env_only_the_default_folder_is_listed should monkeypatch.delenv("ZPC_ZMX_EXTRA", raising=False), so it does not fail on a host that sets it.
+<!-- SECTION:NOTES:END -->
