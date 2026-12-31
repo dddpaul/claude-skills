@@ -2,8 +2,10 @@
 id: TASK-95
 title: Allow for the draw.io export margin when matching a PNG to the drawing
 status: To Do
-assignee: []
+assignee:
+  - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
+updated_date: '2026-12-31T17:52:00Z'
 labels: []
 dependencies: []
 priority: medium
