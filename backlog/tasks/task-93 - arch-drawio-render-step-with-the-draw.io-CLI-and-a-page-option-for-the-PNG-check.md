@@ -4,8 +4,10 @@ title: >-
   arch-drawio: render step with the draw.io CLI and a page option for the PNG
   check
 status: To Do
-assignee: []
+assignee:
+  - '@wsl'
 created_date: '2026-12-31T14:18:00Z'
+updated_date: '2026-12-31T15:44:00Z'
 labels: []
 dependencies: []
 priority: medium
