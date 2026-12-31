@@ -73,4 +73,6 @@ Plan: interactive on WSL (Ralph devcontainer build failed twice on the CPython d
 Checks: uv run ruff check . passes; arch-drawio tests 72 passed (8 new for --page). Full pytest with the known deselect: 908 passed, 1 failed — test_zpc_register.py::test_without_the_extra_env_only_the_default_folder_is_listed fails only because this host sets ZPC_ZMX_EXTRA (the test does not clear it); with env -u ZPC_ZMX_EXTRA the file passes 71/71. Unrelated to this task.
 Verified on a Linux host with draw.io: --page 2 and --page 3 with real exports of a three-page file report text-padding under the named page only; a PNG of page 2 checked as page 3 gives 32 false text-padding findings (why the docs say to pass the same N to -p and --page); --page 9 exits 2 where drawio -p 9 exits 0 and writes the last page. fc-scan confirms the vendored TTFs carry the family names IBM Plex Sans and IBM Plex Mono used in the fc-match check.
 Follow-up: test_zpc_register.py::test_without_the_extra_env_only_the_default_folder_is_listed should monkeypatch.delenv("ZPC_ZMX_EXTRA", raising=False), so it does not fail on a host that sets it.
+
+Commit: `67202d3` - task-93: add a --page option to the layout checker and a render step to arch-drawio
 <!-- SECTION:NOTES:END -->
