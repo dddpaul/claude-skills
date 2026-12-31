@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T14:19:00Z'
-updated_date: '2026-12-31T16:29:00Z'
+updated_date: '2026-12-31T16:34:00Z'
 labels: []
 dependencies:
   - TASK-93
@@ -77,4 +77,8 @@ From the review notes: edges that start or end at a free text cell and edges wit
 Checks after the fixes: ruff clean, format clean, no line over 88; architect tests 198 passed; full suite with the known deselect and env -u ZPC_ZMX_EXTRA: 936 passed; examples exit 0; the reviewer's ellipse and gateway fixtures are now clean, and the remaining 'done' finding in its fixtures is real (the render shows the circle outline broken under the label's background).
 
 Commit: `31529d9` - task-94: check labels against drawn outlines, edgeLabel defaults and label positions
+
+Review 2: APPROVED 9bc0883ddf2a1ecb8449cfdb7226a73ee9474fbf (0 blocking, 1 minor: the verticalLabelPosition=top case of test_free_text_label_position was silent with or without the shift). Fixed after the review: the test now has a note just under the zone's top side that fires only with verticalLabelPosition=top; architect tests 199 passed. Re-review follows.
+Follow-up (from review): shapes drawn round or diamond only through perimeter=ellipsePerimeter or rhombusPerimeter (draw.io's BPMN palette events and gateways, mxgraph.flowchart.decision) still count as rectangles in label-overlap; reading the perimeter key in _outline would cover them.
+Follow-up (from review, pre-existing): with absoluteArcSize=1 and no arcSize draw.io uses LINE_ARCSIZE=20, _corner_radius uses ARC_PERCENT=15 (under 1px).
 <!-- SECTION:NOTES:END -->

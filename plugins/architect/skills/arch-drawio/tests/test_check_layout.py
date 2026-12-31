@@ -716,16 +716,20 @@ def test_label_against_the_drawn_outline(
 
 
 @pytest.mark.parametrize(
-    ("position", "fires"),
+    ("position", "at", "fires"),
     [
-        ("", False),
-        ("labelPosition=right;", True),
-        ("verticalLabelPosition=top;", False),
+        ("", (180, 120), False),
+        ("labelPosition=right;", (180, 120), True),
+        ("", (320, 110), False),
+        ("verticalLabelPosition=top;", (320, 110), True),
     ],
 )
-def test_free_text_label_position(findings, position: str, fires: bool) -> None:
-    """labelPosition=right moves the text one width right, onto the zone side."""
-    cells = _flow() + [box("note", 180, 120, 100, 20, "A note", NOTE + position)]
+def test_free_text_label_position(
+    findings, position: str, at: tuple[int, int], fires: bool
+) -> None:
+    """labelPosition=right moves the text one width right, onto the zone's left
+    side; verticalLabelPosition=top one height up, onto its top side."""
+    cells = _flow() + [box("note", *at, 100, 20, "A note", NOTE + position)]
     expected = [("note", "text 'A note' crosses the frame of zone")]
     assert _overlaps(findings(*cells)) == (expected if fires else [])
 
