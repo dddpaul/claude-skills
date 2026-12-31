@@ -2,8 +2,10 @@
 id: TASK-98
 title: Upgrade Ralph infrastructure to plugin 0.30.2
 status: To Do
-assignee: []
+assignee:
+  - '@wsl'
 created_date: '2026-12-31T17:09:00Z'
+updated_date: '2026-12-31T21:40:00Z'
 labels: []
 dependencies: []
 priority: medium
