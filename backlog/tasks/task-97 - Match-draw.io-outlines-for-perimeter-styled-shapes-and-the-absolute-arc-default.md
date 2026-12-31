@@ -51,4 +51,6 @@ Review 1: CHANGES REQUESTED at 597fdef6a56351abcb43c853c09988ff5ebc2444 (1 block
 Commit: `c672551` - task-97: keep Tape Data's tail and skip shapes drawn past their perimeter
 
 Review 2: CHANGES REQUESTED at 4b3d027affcef2134e167614315261039f03a06c (1 blocking): the tail was always placed at the bottom right, but Arrange > Flip (flipH/flipV) and Arrange > Turn (direction south/west/north, which also swaps w and h) move it in draw.io, so labels on those tails that master reports went unreported. Fix (the reviewer's conservative option): _drawn_as returns box for Tape Data with flipH=1, flipV=1 or a direction other than east (_flipped_or_turned), as master did; the tail is added only to the unflipped, unturned ellipse. Tests: a flipH Tape Data and a direction=south Tape Data, each with a label on draw.io's real tail (render checked, labels clear of the circle), fire; both fail on 4b3d027. The reviewer's flip3 fixture reports all five tail labels, as master. Docs say Tape Data counts as its rectangle when flipped or turned. Checks: architect 225 passed, full suite 963 passed, ruff check/format clean, examples exit 0.
+
+Commit: `3c7dd5f` - task-97: count flipped or turned Tape Data as its rectangle
 <!-- SECTION:NOTES:END -->
