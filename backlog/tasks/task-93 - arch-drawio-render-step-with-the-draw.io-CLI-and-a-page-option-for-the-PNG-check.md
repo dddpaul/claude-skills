@@ -3,11 +3,11 @@ id: TASK-93
 title: >-
   arch-drawio: render step with the draw.io CLI and a page option for the PNG
   check
-status: In Progress
+status: Done
 assignee:
   - '@wsl'
 created_date: '2026-12-31T14:18:00Z'
-updated_date: '2026-12-31T15:56:00Z'
+updated_date: '2026-12-31T15:58:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -80,4 +80,8 @@ Review 1: APPROVED 5dd5bf799374866ae4624cf7306ef762234ff52a (0 blocking, 1 minor
 Follow-up (from review, pre-existing on master): _png_area matches a PNG to the drawing by aspect ratio within 3% (ASPECT_TOLERANCE), but draw.io adds about 2px on each side of an export (a 460x60 drawing became 464x64), so a thin, wide drawing is rejected as fitting neither the page nor the drawing and the run exits 2; allow for the export margin in the ratio check.
 
 Commit: `cd93849` - task-93: say where the draw.io CLI and timeout live on macOS
+
+Review: APPROVED 53e818f72655195e0c8b02fd7816c6b6dc0e375d
+
+Done: check_layout.py --page N (1-based, default 1, range-checked, needs --png) picks the page the PNG shows for text-padding; SKILL.md Validation has a Render subsection (export command under timeout, 1-based page and the silent last-page pitfall, cropping, xvfb on Linux, the macOS binary and gtimeout, fonts from assets/fonts with an fc-match check, the TLS hang and network-off fallback, what to look at in each PNG); style-studio.md Layout check and README updated; architect 1.5.0. Implemented interactively on WSL because the devcontainer build failed twice downloading CPython.
 <!-- SECTION:NOTES:END -->
