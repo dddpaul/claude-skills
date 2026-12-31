@@ -44,6 +44,7 @@ Generate professional draw.io diagrams in XML format from architectural descript
 - Grid-aligned layouts (10px grid)
 - Arrow routing with collision avoidance
 - Layout checker (`scripts/check_layout.py`) for any `.drawio` file: arrows through boxes or along frames, text that does not fit
+- Render step with the draw.io CLI: export each page, check its padding with `--png --page N`, fonts and headless setup
 - Consistent color schemes
 - Container/swimlane support
 - Multiple architectural patterns (three-tier, event-driven, etc.)

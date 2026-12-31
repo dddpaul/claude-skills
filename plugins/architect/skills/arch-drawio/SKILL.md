@@ -510,21 +510,49 @@ Run the layout checker before output. It reads any `.drawio` file and does not n
 
 ```bash
 uv run scripts/check_layout.py diagram.drawio
-uv run scripts/check_layout.py diagram.drawio --png diagram.png
+uv run scripts/check_layout.py diagram.drawio --png diagram-2.png --page 2
 ```
 
-The path is relative to this skill's folder. Each finding is one line, `<page>:<cell id>: <rule>: <detail>`. The exit code is 1 with findings, 0 without, 2 when a file cannot be read. Fix the findings and run it again until it exits 0.
+The path is relative to this skill's folder. Each finding is one line, `<page>:<cell id>: <rule>: <detail>`. The exit code is 1 with findings, 0 without, 2 when a file cannot be read or `--page` names no page of it. `--page` says which page the PNG shows, counted from 1 like draw.io's `-p`; it defaults to 1 and needs `--png`. Fix the findings and run it again until it exits 0.
 
 | Rule | Finds | Usual fix |
 |------|-------|-----------|
 | `along-frame` | An arrow closer than 12px to a frame it runs beside or to a box corner, or a segment shorter than 12px | Move the waypoint or the connection point, align the two boxes |
 | `through-box` | An arrow across a cell that is neither its end nor a zone around its end | Route around with waypoints |
 | `text-wrap` | A title that wraps or is wider than its box, text taller than its box | Widen or heighten the box, shorten the text |
-| `text-padding` | With `--png` only (an export of the first page): text closer than 12px to the left or 8px to the top of its box | Set `spacingLeft` and `spacingTop` |
+| `text-padding` | With `--png` only (an export of page N, `--page`, default 1): text closer than 12px to the left or 8px to the top of its box | Set `spacingLeft` and `spacingTop` |
 
 - Text is measured in IBM Plex, so for other fonts the result is an estimate.
 - Add `checkIgnore=1` to the style of a cell that sits on an arrow on purpose, such as a step circle: the arrow rules then skip it.
-- Without waypoints the checker estimates the route draw.io picks. Look at the rendered diagram as well when you can.
+- Without waypoints the checker estimates the route draw.io picks; the rendered page shows the real one (see [Render](#render)).
+
+### Render
+
+Export every page with the draw.io desktop CLI, check it with its PNG and look at it:
+
+```bash
+timeout 180 drawio -x -f png -p 2 -o diagram-2.png diagram.drawio
+uv run scripts/check_layout.py diagram.drawio --png diagram-2.png --page 2
+```
+
+- **Page numbers** count from 1. Pass the same number to `-p` and to `--page`. draw.io does not refuse a page past the last one: it exits 0 and writes the last page, so a wrong number gives the wrong picture without an error. The checker refuses it with exit 2, and a PNG of another page gives a page of false `text-padding` findings.
+- **Cropping.** The PNG is cropped to the drawing, not to the page.
+- **No display.** On Linux without a display, draw.io runs under xvfb, as a wrapper script on `PATH`: `exec xvfb-run -a /opt/drawio/drawio --no-sandbox "$@"` (the path of the draw.io binary varies by install).
+- **macOS.** The CLI is the app's own binary, `/Applications/draw.io.app/Contents/MacOS/draw.io`, usually not on `PATH`; `timeout` is not part of macOS, Homebrew's coreutils installs it as `gtimeout`. Look for both before concluding there is no draw.io CLI.
+- **Fonts.** draw.io draws with the fonts installed on the machine, and without them it substitutes another face: IBM Plex Mono drawn as Noto Sans has other widths than `text-wrap` measured. Install the fonts this skill ships in `assets/fonts/`:
+
+  ```bash
+  # Linux: install, then both names must resolve to IBM Plex
+  mkdir -p ~/.local/share/fonts && cp assets/fonts/*.ttf ~/.local/share/fonts/ && fc-cache -f
+  fc-match "IBM Plex Sans"; fc-match "IBM Plex Mono"
+  # macOS
+  cp assets/fonts/*.ttf ~/Library/Fonts/
+  ```
+
+- **Timeout.** Where TLS connections to fonts.googleapis.com fail, an export of a file with `fontSource` cells was seen to hang without exiting; removing `fontSource` did not help, and the same export without network access worked. `timeout` turns the hang into an error: when it stops the export without a PNG, export again without network access.
+- **Look at each PNG** for what the checker does not see: labels lying on a frame or across an arrow, step circles over an arrowhead, frame and arrow colours against the legend, a slide page that fills its 16:9 frame ([Slide page](references/style-studio.md#slide-page)).
+
+Without the draw.io CLI, say in the output that the diagram was checked without a render.
 
 ## Troubleshooting
 

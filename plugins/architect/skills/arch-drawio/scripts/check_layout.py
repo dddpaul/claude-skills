@@ -5,11 +5,11 @@
 """Check the layout of a .drawio file without rendering it.
 
 Usage:
-    uv run check_layout.py <file.drawio> [--png <file.png>]
+    uv run check_layout.py <file.drawio> [--png <file.png> [--page N]]
 
 Prints one line per finding, ``<page>:<cell id>: <rule>: <detail>``. Exits 1
 when there are findings, 0 when there are none and 2 when a file cannot be
-read. Rules:
+read or ``--page`` names no page of it. Rules:
 
 - ``along-frame``: an arrow runs closer than 12px beside a parallel side of a
   box, ends closer than 12px to a box corner, or has a segment under 12px;
@@ -17,8 +17,11 @@ read. Rules:
   target, nor a shape that holds one of them;
 - ``text-wrap``: a box title wraps or is wider than its box, or the text is
   taller than its box, measured with IBM Plex advance widths;
-- ``text-padding`` (with ``--png``, an export of the first page): the first text
-  pixel is closer than 12px to the left or 8px to the top of its box.
+- ``text-padding`` (with ``--png``, an export of page N, ``--page``, default 1):
+  the first text pixel is closer than 12px to the left or 8px to the top of its
+  box.
+
+``--page`` counts pages from 1, like ``drawio -x -p``.
 
 ``checkIgnore=1`` in a cell's style takes the cell out of the two arrow rules,
 for deliberate places such as step circles on an arrow.
@@ -1097,18 +1100,37 @@ def check_page(page: Page) -> list[Finding]:
     return findings + [f for cell in page.vertices for f in check_text(cell)]
 
 
+def pick_page(pages: Sequence[Page], number: int) -> Page:
+    """Return page ``number`` of a file, counted from 1 as ``drawio -x -p`` does.
+
+    Raises:
+        ValueError: The file has no page with that number.
+    """
+    if not 1 <= number <= len(pages):
+        count = f"{len(pages)} page" + ("" if len(pages) == 1 else "s")
+        raise ValueError(f"page {number}: the file has {count}")
+    return pages[number - 1]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Check a file and return the exit code."""
     parser = argparse.ArgumentParser(description="Check the layout of a .drawio file.")
     parser.add_argument("file", type=Path, help="the .drawio file")
-    parser.add_argument("--png", type=Path, help="PNG export of its first page")
+    parser.add_argument("--png", type=Path, help="PNG export of one page of the file")
+    parser.add_argument(
+        "--page",
+        type=int,
+        help="the page the PNG shows, counted from 1 like drawio -x -p (default 1)",
+    )
     args = parser.parse_args(argv)
+    if args.page is not None and args.png is None:
+        parser.error("--page needs --png")
     try:
         pages = load(args.file)
         found = [(page.name, finding) for page in pages for finding in check_page(page)]
         if args.png:
-            padding = check_padding(pages[0], args.png)
-            found += [(pages[0].name, finding) for finding in padding]
+            shown = pick_page(pages, 1 if args.page is None else args.page)
+            found += [(shown.name, f) for f in check_padding(shown, args.png)]
     except (OSError, ValueError, ET.ParseError, zlib.error) as error:
         print(f"error: {args.file}: {error}", file=sys.stderr)
         return 2

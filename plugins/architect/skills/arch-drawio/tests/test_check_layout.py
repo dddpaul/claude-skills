@@ -511,3 +511,69 @@ def test_unreadable_or_foreign_png(drawio, tmp_path: Path) -> None:
     assert check_layout.main([str(path), "--png", str(png)]) == 2
     Image.new("RGB", (100, 300), "white").save(png)
     assert check_layout.main([str(path), "--png", str(png)]) == 2
+
+
+# --- --page -----------------------------------------------------------------
+
+
+def _two_pages(tmp_path: Path) -> tuple[Path, Path]:
+    """Write a two-page file and a cropped PNG of either page's one box.
+
+    Both pages hold one 200x60 box, so the PNG fits either; its text starts
+    6px from the left of the frame.
+    """
+    first = model(box("x", 400, 300, 200, 60, "Billing API", BOX))
+    second = model(box("a", 100, 100, 200, 60, "Orders API", BOX))
+    path = tmp_path / "two.drawio"
+    path.write_text(
+        f'<mxfile><diagram name="First">{first}</diagram>'
+        f'<diagram name="Second">{second}</diagram></mxfile>',
+        encoding="utf-8",
+    )
+    image = Image.new("RGB", (400, 120), "white")
+    ImageDraw.Draw(image).rectangle([12, 24, 160, 44], fill="black")
+    png = tmp_path / "two.png"
+    image.save(png)
+    return path, png
+
+
+@pytest.mark.parametrize(
+    ("page", "expected"),
+    [(None, "First:x"), ("1", "First:x"), ("2", "Second:a")],
+)
+def test_page_picks_the_page_the_png_shows(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], page: str | None, expected: str
+) -> None:
+    path, png = _two_pages(tmp_path)
+    argv = [str(path), "--png", str(png)] + (["--page", page] if page else [])
+    assert check_layout.main(argv) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        f"{expected}: text-padding: text starts 6.0px from the left, under 12px"
+    ]
+
+
+@pytest.mark.parametrize("page", ["0", "3", "-1"])
+def test_page_outside_the_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], page: str
+) -> None:
+    path, png = _two_pages(tmp_path)
+    assert check_layout.main([str(path), "--png", str(png), "--page", page]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == f"error: {path}: page {page}: the file has 2 pages\n"
+
+
+def test_page_of_a_one_page_file(drawio, capsys: pytest.CaptureFixture[str]) -> None:
+    path = drawio(box("a", 100, 100, 200, 60, "Orders API", BOX))
+    png = path.with_suffix(".png")
+    Image.new("RGB", (200, 60), "white").save(png)
+    assert check_layout.main([str(path), "--png", str(png), "--page", "2"]) == 2
+    assert capsys.readouterr().err.endswith("page 2: the file has 1 page\n")
+
+
+def test_page_needs_a_png(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path, _ = _two_pages(tmp_path)
+    with pytest.raises(SystemExit) as stop:
+        check_layout.main([str(path), "--page", "2"])
+    assert stop.value.code == 2
+    assert "--page needs --png" in capsys.readouterr().err
