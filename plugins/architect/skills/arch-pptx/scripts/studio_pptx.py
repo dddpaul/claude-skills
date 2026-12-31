@@ -14,7 +14,7 @@ Typical build script::
     d.title(40, 30, 600, "Order flow")
     z = d.zone(40, 80, 600, 300, "INTERNAL", kind="internal")
     a = d.box(*z.inner(0, 10), 200, 60, "Orders API", sub="REST")
-    b = d.store(*z.inner(410), 200, 80, "orders", sub="PostgreSQL")
+    b = d.store(*z.inner(370), 200, 80, "orders", sub="PostgreSQL")
     d.edge([a.right(), b.left()], kind="path", label="writes")
     for issue in d.qa():
         print(issue)

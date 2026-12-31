@@ -38,7 +38,7 @@ Draw.io uses mxGraph XML format. Basic structure:
 
 ### Core Principles
 
-1. **Always use 10px grid alignment** — All coordinates should be multiples of 10. Exception for the studio preset: the 15px and 35px offsets of boxes in zones and the centre line of an arrow corridor between two columns may be off the grid (see [references/style-studio.md](references/style-studio.md))
+1. **Always use 10px grid alignment** — All coordinates should be multiples of 10. Exception for the studio preset: the 15px and 35px offsets of boxes in zones and the centre line of an arrow corridor between two columns may be off the grid, and so may an arrow's run on the line of such a box's connection point (see [references/style-studio.md](references/style-studio.md))
 2. **Minimum spacing between elements**: 40px horizontal, 30px vertical
 3. **Standard element sizes**:
    - Small boxes: 100x50

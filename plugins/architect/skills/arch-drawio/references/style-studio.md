@@ -63,7 +63,7 @@ The style was first drawn as SVG. These are the decisions made when moving it to
 | Mono text | `fontSource` is per cell and a font named only inside an html label is not loaded. So every Mono text (a code line, a chip, a code note, a code edge label) is its own cell whose style sets `fontFamily=IBM Plex Mono` and the Mono `fontSource`. |
 | Corner radius | `absoluteArcSize=1` with `arcSize` read as a diameter: 20, 16, 12 and 8 give the 10, 8, 6 and 4px radii. The person pill is the exception: `arcSize=50` without `absoluteArcSize`. |
 | Text inset | The 16px and 12px insets come from `spacing=0;spacingLeft=16;spacingTop=12`, not from the geometry. A code line inside a box is a text cell with the box's x and width, so its 16px inset matches the title. |
-| Zone label position | `spacingTop=12` on 10.5px text puts the baseline about 21px down. The fence uses `verticalAlign=bottom;spacingBottom=12` for its bottom-left label. Zone labels stay muted, the fence one included. |
+| Zone label position | `verticalAlign=top;spacingTop=12` for the top-left label of a zone or group. The fence uses `verticalAlign=bottom;spacingBottom=12` for its bottom-left label. Zone labels stay muted, the fence one included. |
 | Arrowheads | `endArrow=block;endFill=1;endSize=9`; the head takes the edge's `strokeColor`. Check the size against a render. |
 | Edge labels | `labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2` puts the label just above a horizontal run. On a vertical run add `verticalAlign=middle;align=left;spacingBottom=0;spacingLeft=6` to put it just to the right. A label stays at relative `x=0`; move it with an on-grid `offset` point, or use a free text cell on the grid. The one off-grid offset is (0, 36), for a two-line label below a run (see Edge labels). |
 | Dashes | `dashPattern` counts in stroke widths, so values are given as in the spec. |
@@ -98,7 +98,7 @@ One set of offsets for every diagram, so that titles in a row sit on one line an
 
 ## Zones
 
-Rounded rectangles, 10px radius. The label sits top-left, 16px in and 12px down (the baseline is about 21px down): 10.5px, semibold, uppercase, muted, letter-spacing .08em. Value: `<span style="font-weight:600;letter-spacing:.08em">EXTERNAL MODELS</span>`.
+Rounded rectangles, 10px radius. The label sits top-left, 16px in and 12px down: 10.5px, semibold, uppercase, muted, letter-spacing .08em. Value: `<span style="font-weight:600;letter-spacing:.08em">EXTERNAL MODELS</span>`.
 
 | Zone | Fill | Stroke | Dash |
 |------|------|--------|------|

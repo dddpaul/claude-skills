@@ -13,6 +13,7 @@ import importlib.util
 import re
 import struct
 import sys
+import textwrap
 import zlib
 from pathlib import Path
 
@@ -378,6 +379,17 @@ def test_add_png_fits_another_aspect_and_adds_a_slide(tmp_path: Path) -> None:
     assert len(d.prs.slides) == 2
     assert pic.height == d.prs.slide_height
     assert pic.left == (d.prs.slide_width - pic.width) // 2
+
+
+def test_docstring_example_builds_clean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    example = re.search(r"::\n\n((?:    .*\n|\n)+)", sp.__doc__)
+    assert example
+    scope: dict = {}
+    exec(textwrap.dedent(example.group(1)), scope)
+    assert scope["d"].qa() == []
 
 
 def test_sample_builds_clean_and_reopens(tmp_path: Path) -> None:
