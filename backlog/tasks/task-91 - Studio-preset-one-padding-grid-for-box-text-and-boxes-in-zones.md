@@ -2,8 +2,10 @@
 id: TASK-91
 title: 'Studio preset: one padding grid for box text and boxes in zones'
 status: To Do
-assignee: []
+assignee:
+  - '@mac'
 created_date: '2026-12-31T11:59:22Z'
+updated_date: '2026-12-31T12:59:47Z'
 labels: []
 dependencies:
   - TASK-90
