@@ -1,11 +1,11 @@
 ---
 id: TASK-96
 title: Isolate the zmx-peer-chat register tests from the host environment
-status: To Do
+status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T18:32:00Z'
+updated_date: '2026-12-31T18:35:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -32,8 +32,16 @@ This repo is public: generic rules only, no project or company names.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ZPC_ZMX_EXTRA=/nonexistent uv run pytest plugins/zmx-peer-chat passes
-- [ ] #2 uv run pytest plugins/zmx-peer-chat passes with ZPC_ZMX_EXTRA unset
-- [ ] #3 Only test files change; the zmx-peer-chat plugin version stays
-- [ ] #4 uv run ruff check . passes
+- [x] #1 ZPC_ZMX_EXTRA=/nonexistent uv run pytest plugins/zmx-peer-chat passes
+- [x] #2 uv run pytest plugins/zmx-peer-chat passes with ZPC_ZMX_EXTRA unset
+- [x] #3 Only test files change; the zmx-peer-chat plugin version stays
+- [x] #4 uv run ruff check . passes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan: the host variable ZPC_ZMX_EXTRA breaks 6 tests, not 1: with ZPC_ZMX_EXTRA=/nonexistent, test_zpc_cli.py (test_adopt_labels_the_session_of_zmx_session, test_adopt_of_a_session_that_is_not_running_refuses) and test_zpc_register.py (test_existing_session_keeps_its_labels, test_new_session_is_listed_then_labelled_with_zmx_set_only, test_detached_register_lets_go_of_the_callers_output, test_without_the_extra_env_only_the_default_folder_is_listed) fail; ZMX_DIR, ZPC_ZMX, ZMX_SESSION, CODEX_THREAD_ID and ZPC_MAIL_DIR set to a bogus value break nothing. Add an autouse fixture that deletes ZPC_ZMX_EXTRA to both modules, as test_zpc_opencode.py's _clean_env does; tests that set it keep monkeypatch.setenv.
+
+Checks: an autouse fixture _no_extra_folder deletes EXTRA_ENV (ZPC_ZMX_EXTRA, the constant from zpc.zmx) in test_zpc_cli.py and test_zpc_register.py. uv run pytest plugins/zmx-peer-chat: 204 passed with the host's value (/usr/local/bin/agterm-server-zmx), with ZPC_ZMX_EXTRA=/nonexistent and with it unset; the old tests give 6 failed with /nonexistent. Full suite with the host environment (no env -u, known deselect): 948 passed. ruff check and format clean. Only the two test files change; zmx-peer-chat stays 0.3.0.
+<!-- SECTION:NOTES:END -->
