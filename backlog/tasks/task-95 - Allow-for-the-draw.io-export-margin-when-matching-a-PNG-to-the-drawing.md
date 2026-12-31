@@ -1,11 +1,11 @@
 ---
 id: TASK-95
 title: Allow for the draw.io export margin when matching a PNG to the drawing
-status: In Progress
+status: Done
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T18:22:00Z'
+updated_date: '2026-12-31T18:29:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -59,4 +59,9 @@ Checks: architect 210 passed; full suite (env -u ZPC_ZMX_EXTRA, known deselect) 
 Follow-up: SKILL.md's Render example exports at 1x (no -s), but at 1x text-padding reads the antialiased frame as text (false '1.0px from the left' findings on plain boxes in 1x exports, also on master) and the checker's own error asks for 2x; the example should export with -s 2 for the checker.
 
 Commit: `c21639d` - task-95: count only edge strokes, scale the slack and treat a page-filling drawing as the drawing
+
+Review: APPROVED 475c7d622da1e16354482bcef599a1da7d7a31ba
+
+Done: _png_area grows the drawing by draw.io's export margin, solved from the PNG's proportions and capped at half the widest stroke on the drawing's bounds plus 3 px at the PNG's scale; the grown box is also the area pixels map through. A drawing that is its page up to the margin counts as the drawing. Thin, wide drawings now match their default exports at 0.5x-6x (reviewer measured); page-filling drawings at 2x no longer stop with 'cannot tell'. architect 1.6.1. Two review rounds.
+Follow-up (from review): margins are solved as one symmetric g; a thick stroke on one side only (strokeWidth=6 on the left bound) gives true margins of about 3 on x and 2 on y, solved as 1.85, so the mapping is off by about a pixel there.
 <!-- SECTION:NOTES:END -->
