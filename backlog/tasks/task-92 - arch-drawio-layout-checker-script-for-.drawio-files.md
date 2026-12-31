@@ -1,11 +1,11 @@
 ---
 id: TASK-92
 title: 'arch-drawio: layout checker script for .drawio files'
-status: In Progress
+status: Done
 assignee:
   - '@mac'
 created_date: '2026-12-31T11:59:31Z'
-updated_date: '2026-12-31T13:41:33Z'
+updated_date: '2026-12-31T13:55:50Z'
 labels: []
 dependencies:
   - TASK-91
@@ -72,4 +72,11 @@ Implemented scripts/check_layout.py with four rules. Decisions: an edge without 
 Follow-up: the 'Complete Example: Microservice Architecture' in arch-drawio SKILL.md fails the checker (gw-a and gw-c leave the gateway at its corners, b-db runs through the bus).
 
 Commit: `05459fb` - task-92: add a layout checker for .drawio files
+
+Commit: `e09d394` - task-92: read any text colour and place a PNG by its frames
+
+Review: APPROVED e09d3948a0a6387fb6499fae47a8c1d9c9b076b0
+
+After the first review: text colours in any CSS form, a PNG that fits both page and drawing is placed by its box frames, loops without waypoints are skipped with a stderr note. Final gates: ruff clean, 894 passed, 1 known failure (test_decision_tree_helper).
+Follow-up: when the drawing fills the page to within a few px, --png exits 2 with 'cannot tell'; return the drawing there.
 <!-- SECTION:NOTES:END -->
