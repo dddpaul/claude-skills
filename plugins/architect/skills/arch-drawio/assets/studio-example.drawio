@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" agent="arch-drawio studio preset" version="24.0.0" type="device">
   <diagram id="studio-example" name="Who reads what">
-    <mxGraphModel dx="980" dy="610" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="980" pageHeight="610" background="#ffffff" math="0" shadow="0">
+    <mxGraphModel dx="980" dy="640" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="980" pageHeight="640" background="#ffffff" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
@@ -11,7 +11,7 @@
         <mxCell id="zone-internal" value='&lt;span style="font-weight:600;letter-spacing:.08em"&gt;INTERNAL MODEL&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#e9f4ec;strokeColor=#2c7a4b;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="20" y="330" width="230" height="90" as="geometry"/>
         </mxCell>
-        <mxCell id="zone-fence" value='&lt;span style="font-weight:600;letter-spacing:.08em"&gt;FENCES · CLAUDE AND CODEX ONLY&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#a8681a;strokeWidth=1;dashed=1;dashPattern=3 4;align=left;verticalAlign=bottom;spacing=0;spacingLeft=16;spacingBottom=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="zone-fence" value='&lt;span style="font-weight:600;letter-spacing:.08em"&gt;FENCES · CLAUDE AND CODEX ONLY&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#d08700;strokeWidth=1;dashed=1;dashPattern=3 4;align=left;verticalAlign=bottom;spacing=0;spacingLeft=16;spacingBottom=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="290" y="130" width="350" height="240" as="geometry"/>
         </mxCell>
         <mxCell id="zone-repo" value='&lt;span style="font-weight:600;letter-spacing:.08em"&gt;PROJECT REPOSITORY&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#f1efe9;strokeColor=#c3ccd7;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
@@ -26,31 +26,31 @@
         <mxCell id="box-opencode" value='&lt;span style="font-weight:600"&gt;opencode&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;scratch pane · internal MCP&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1.2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="40" y="360" width="190" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="box-file-deny" value='&lt;span style="font-weight:600"&gt;File deny&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;Claude: deny rules + sandbox&lt;br&gt;Codex: permission profile&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3362b;strokeWidth=1.6;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="box-file-deny" value='&lt;span style="font-weight:600"&gt;File deny&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;Claude: deny rules + sandbox&lt;br&gt;Codex: permission profile&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fbebe9;strokeColor=#b3362b;strokeWidth=1.6;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="380" y="150" width="200" height="70" as="geometry"/>
         </mxCell>
-        <mxCell id="box-git-guard" value='&lt;span style="font-weight:600"&gt;Git guard&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;hook, both agents&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a8681a;strokeWidth=2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="box-git-guard" value='&lt;span style="font-weight:600"&gt;Git guard&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;hook, both agents&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff6e0;strokeColor=#d08700;strokeWidth=2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="310" y="250" width="120" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="box-redact" value='&lt;span style="font-weight:600"&gt;Redact driver&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;git textconv&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a8681a;strokeWidth=2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="box-redact" value='&lt;span style="font-weight:600"&gt;Redact driver&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;git textconv&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff6e0;strokeColor=#d08700;strokeWidth=2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="490" y="250" width="130" height="60" as="geometry"/>
         </mxCell>
         <mxCell id="box-source" value='&lt;span style="font-weight:600"&gt;Source code&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;src, docs, tests&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1.2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="710" y="60" width="230" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="box-config" value='&lt;span style="font-weight:600"&gt;Config with credentials&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3362b;strokeWidth=1.6;align=left;verticalAlign=top;spacingTop=12;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="box-config" value='&lt;span style="font-weight:600"&gt;Config with credentials&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f4effb;strokeColor=#6f4bb0;strokeWidth=1.6;align=left;verticalAlign=top;spacingTop=12;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="710" y="150" width="230" height="60" as="geometry"/>
         </mxCell>
         <mxCell id="code-config" value="application* · .env* · *.pem …" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;fontSize=11;fontColor=#5a6575;fontFamily=IBM Plex Mono;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BMono%3A400;" parent="1" vertex="1">
           <mxGeometry x="710" y="180" width="230" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="box-history" value='&lt;span style="font-weight:600"&gt;Git history&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;may hold secrets&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3362b;strokeWidth=1.6;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="box-history" value='&lt;span style="font-weight:600"&gt;Git history&lt;/span&gt;&lt;br&gt;&lt;span style="font-size:11.5px;color:#5a6575"&gt;may hold secrets&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f4effb;strokeColor=#6f4bb0;strokeWidth=1.6;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="710" y="250" width="230" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="note-blocked" value="blocked: show rev:path, grep, cat-file …" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#a8681a;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="note-blocked" value="blocked: show rev:path, grep, cat-file …" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#d08700;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="310" y="320" width="320" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="edge-reads-code" value="reads code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#18202b;strokeWidth=1.5;fontSize=11.5;fontColor=#18202b;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;exitX=1;exitY=0;exitDx=0;exitDy=70;entryX=0;entryY=0.5;" parent="1" source="zone-external" target="box-source" edge="1">
+        <mxCell id="edge-reads-code" value="reads code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#8a94a3;strokeWidth=1.5;fontSize=11.5;fontColor=#8a94a3;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;exitX=1;exitY=0;exitDx=0;exitDy=70;entryX=0;entryY=0.5;" parent="1" source="zone-external" target="box-source" edge="1">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="edge-reads-config" value="reads config" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#b3362b;strokeWidth=1.6;fontSize=11.5;fontColor=#b3362b;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;exitX=1;exitY=0;exitDx=0;exitDy=165;entryX=0;entryY=0.5;" parent="1" source="zone-external" target="box-file-deny" edge="1">
@@ -58,7 +58,7 @@
             <mxPoint x="20" y="0" as="offset"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge-git" value="git" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#18202b;strokeWidth=1.5;fontSize=11.5;fontColor=#18202b;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;verticalAlign=middle;align=left;spacingBottom=0;spacingLeft=6;exitX=0;exitY=1;exitDx=210;exitDy=0;entryX=0;entryY=0.5;" parent="1" source="zone-external" target="box-git-guard" edge="1">
+        <mxCell id="edge-git" value="git" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#1d63b8;strokeWidth=1.6;fontSize=11.5;fontColor=#1d63b8;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;verticalAlign=middle;align=left;spacingBottom=0;spacingLeft=6;exitX=0;exitY=1;exitDx=210;exitDy=0;entryX=0;entryY=0.5;" parent="1" source="zone-external" target="box-git-guard" edge="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="230" y="280"/>
@@ -66,12 +66,12 @@
             <mxPoint x="-10" y="-30" as="offset"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge-passes" value="passes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#18202b;strokeWidth=1.5;fontSize=11.5;fontColor=#18202b;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" source="box-git-guard" target="box-redact" edge="1">
+        <mxCell id="edge-passes" value="passes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#1d63b8;strokeWidth=1.6;fontSize=11.5;fontColor=#1d63b8;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" source="box-git-guard" target="box-redact" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="0" y="-10" as="offset"/>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge-masked" value="masked" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#a8681a;strokeWidth=1.6;fontSize=11.5;fontColor=#a8681a;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" source="box-redact" target="box-history" edge="1">
+        <mxCell id="edge-masked" value="masked" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#d08700;strokeWidth=1.6;fontSize=11.5;fontColor=#d08700;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" source="box-redact" target="box-history" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="0" y="-10" as="offset"/>
           </mxGeometry>
@@ -92,56 +92,71 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="step-1" value="1" style="ellipse;aspect=fixed;html=1;fillColor=#18202b;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="step-1" value="1" style="ellipse;aspect=fixed;html=1;fillColor=#1d63b8;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="250" y="270" width="20" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="step-2" value="2" style="ellipse;aspect=fixed;html=1;fillColor=#18202b;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="step-2" value="2" style="ellipse;aspect=fixed;html=1;fillColor=#1d63b8;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="440" y="270" width="20" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="step-3" value="3" style="ellipse;aspect=fixed;html=1;fillColor=#a8681a;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="step-3" value="3" style="ellipse;aspect=fixed;html=1;fillColor=#d08700;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="650" y="270" width="20" height="20" as="geometry"/>
         </mxCell>
         <mxCell id="legend" value='&lt;span style="font-weight:600;letter-spacing:.08em"&gt;LEGEND&lt;/span&gt;' style="rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c3ccd7;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=16;spacingTop=13;fontSize=10.5;fontColor=#5a6575;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
-          <mxGeometry x="20" y="450" width="940" height="140" as="geometry"/>
+          <mxGeometry x="20" y="450" width="940" height="170" as="geometry"/>
         </mxCell>
-        <mxCell id="legend-deny" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b3362b;strokeWidth=1.6;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="legend-deny" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fbebe9;strokeColor=#b3362b;strokeWidth=1.6;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="40" y="490" width="30" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="legend-deny-text" value='&lt;span style="font-weight:600"&gt;refuses, or holds a secret:&lt;/span&gt; password or key, not for external models' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
-          <mxGeometry x="80" y="490" width="410" height="20" as="geometry"/>
-        </mxCell>
-        <mxCell id="legend-gate" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a8681a;strokeWidth=2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="legend-secret" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f4effb;strokeColor=#6f4bb0;strokeWidth=1.6;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="40" y="520" width="30" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="legend-gate-text" value='&lt;span style="font-weight:600"&gt;checks what passes:&lt;/span&gt; blocks a git command or masks its output' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="legend-deny-text" value='&lt;span style="font-weight:600"&gt;refuses:&lt;/span&gt; external models never get these files' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+          <mxGeometry x="80" y="490" width="410" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend-secret-text" value='&lt;span style="font-weight:600"&gt;holds a secret:&lt;/span&gt; password or key, not for external models' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="80" y="520" width="410" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend-gate" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff6e0;strokeColor=#d08700;strokeWidth=2;align=left;verticalAlign=middle;spacing=0;spacingLeft=16;spacingRight=8;fontSize=13;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+          <mxGeometry x="40" y="550" width="30" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend-gate-text" value='&lt;span style="font-weight:600"&gt;checks what passes:&lt;/span&gt; blocks a git command or masks its output' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+          <mxGeometry x="80" y="550" width="410" height="20" as="geometry"/>
         </mxCell>
         <mxCell id="legend-ok" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#2c7a4b;strokeWidth=1.6;fontSize=11.5;fontColor=#2c7a4b;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" edge="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="40" y="560" as="sourcePoint"/>
-            <mxPoint x="70" y="560" as="targetPoint"/>
+            <mxPoint x="40" y="590" as="sourcePoint"/>
+            <mxPoint x="70" y="590" as="targetPoint"/>
           </mxGeometry>
         </mxCell>
         <mxCell id="legend-ok-text" value='&lt;span style="font-weight:600"&gt;trusted path:&lt;/span&gt; the internal model reads files unmasked' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
-          <mxGeometry x="80" y="550" width="410" height="20" as="geometry"/>
+          <mxGeometry x="80" y="580" width="410" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="legend-step-1" value="1" style="ellipse;aspect=fixed;html=1;fillColor=#18202b;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="legend-step-1" value="1" style="ellipse;aspect=fixed;html=1;fillColor=#1d63b8;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="510" y="490" width="20" height="20" as="geometry"/>
         </mxCell>
         <mxCell id="legend-step-1-text" value="an external model runs a git command" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="540" y="490" width="400" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="legend-step-2" value="2" style="ellipse;aspect=fixed;html=1;fillColor=#18202b;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="legend-step-2" value="2" style="ellipse;aspect=fixed;html=1;fillColor=#1d63b8;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="510" y="520" width="20" height="20" as="geometry"/>
         </mxCell>
         <mxCell id="legend-step-2-text" value="the guard passes an allowed command on" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="540" y="520" width="400" height="20" as="geometry"/>
         </mxCell>
-        <mxCell id="legend-step-3" value="3" style="ellipse;aspect=fixed;html=1;fillColor=#a8681a;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+        <mxCell id="legend-step-3" value="3" style="ellipse;aspect=fixed;html=1;fillColor=#d08700;strokeColor=none;fontColor=#ffffff;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="510" y="550" width="20" height="20" as="geometry"/>
         </mxCell>
         <mxCell id="legend-step-3-text" value="history is read with secrets masked" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
           <mxGeometry x="540" y="550" width="400" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend-side" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=9;strokeColor=#8a94a3;strokeWidth=1.5;fontSize=11.5;fontColor=#8a94a3;labelBackgroundColor=none;verticalAlign=bottom;spacingBottom=2;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="510" y="590" as="sourcePoint"/>
+            <mxPoint x="530" y="590" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-side-text" value='&lt;span style="font-weight:600"&gt;secondary path:&lt;/span&gt; code without secrets is read directly' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontSize=11.5;fontColor=#18202b;fontFamily=IBM Plex Sans;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DIBM%2BPlex%2BSans%3A400%2C600;" parent="1" vertex="1">
+          <mxGeometry x="540" y="580" width="400" height="20" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>
