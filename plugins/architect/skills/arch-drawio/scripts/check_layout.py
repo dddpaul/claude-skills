@@ -65,6 +65,7 @@ MIN_TOP = 8
 ROUNDING = 0.5  # px of text overflow too small to see
 SNAP = 1  # px under which two coordinates count as one line
 ASPECT_TOLERANCE = 0.03
+EXPORT_SLACK = 3  # px a PNG export adds around the drawing beyond half a stroke
 FRAME_SLACK = 1.5  # px a frame may be off its place in a PNG
 FRAME_COLOUR_SLACK = 60  # summed over red, green and blue
 
@@ -1115,16 +1116,59 @@ def _frame_hits(page: Page, image: Image.Image, area: Box) -> int:
     return hits
 
 
+def _edge_stroke(page: Page, drawing: Box) -> float:
+    """Return the widest stroke drawn on the bounds of the drawing, at least 1."""
+
+    def on_bounds(x: float, y: float) -> bool:
+        return x in (drawing.x0, drawing.x1) or y in (drawing.y0, drawing.y1)
+
+    widths = [1.0]
+    for cell in page.vertices:
+        box = _bounds(cell)
+        stroked = cell.framed and cell.style.get("strokeColor") != "none"
+        if stroked and (on_bounds(box.x0, box.y0) or on_bounds(box.x1, box.y1)):
+            widths.append(cell.number("strokeWidth", 1))
+    for edge_id, points in page.paths.items():
+        cell = page.cells[edge_id]
+        if cell.style.get("strokeColor") != "none" and any(
+            on_bounds(x, y) for x, y in points
+        ):
+            widths.append(cell.number("strokeWidth", 1))
+    return max(widths)
+
+
+def _export_margin(page: Page, drawing: Box, image: Image.Image) -> float:
+    """Return the margin draw.io left around the drawing in a PNG.
+
+    An export of the drawing alone is a few pixels larger than its bounds: half
+    the widest stroke on them and antialiasing. The margin is the one that gives
+    the grown drawing the PNG's proportions, kept between none and what draw.io
+    adds at the scale the PNG implies. A square PNG cannot tell it, so none.
+    """
+    shape = image.width / image.height
+    if not drawing.w or not drawing.h or abs(shape - 1) < 1e-9:
+        return 0.0
+    most = _edge_stroke(page, drawing) / 2 + EXPORT_SLACK * drawing.w / image.width
+    margin = (shape * drawing.h - drawing.w) / (2 * (1 - shape))
+    return min(max(margin, 0.0), most)
+
+
 def _png_area(page: Page, image: Image.Image) -> Box:
     """Return the part of the page a PNG shows.
 
-    draw.io exports either the whole page or, by default, the drawing alone.
-    The proportions of the PNG tell which; when both fit, the frames do.
+    draw.io exports either the whole page or, by default, the drawing alone
+    with a margin of a few pixels. The proportions of the PNG tell which; when
+    both fit, the frames do. A drawing that is the page, up to the margin,
+    counts as the drawing.
     """
-    areas = [_drawing(page)]
-    if page.size:
-        areas.append(Box(0, 0, *page.size))
     shape = image.width / image.height
+    drawing = _drawing(page)
+    g = _export_margin(page, drawing, image)
+    grown = Box(drawing.x0 - g, drawing.y0 - g, drawing.x1 + g, drawing.y1 + g)
+    page_box = Box(0, 0, *page.size) if page.size else None
+    areas = [grown]
+    if page_box and max(map(abs, _sides_apart(drawing, page_box))) > g + 1e-6:
+        areas.append(page_box)
     fitting = [
         area
         for area in areas
@@ -1135,15 +1179,20 @@ def _png_area(page: Page, image: Image.Image) -> Box:
             f"the PNG is {image.width}x{image.height}px, which fits neither the "
             f"page nor the drawing of {page.name!r}"
         )
-    if len(fitting) == 1 or fitting[0] == fitting[1]:
+    if len(fitting) == 1:
         return fitting[0]
-    drawing, whole = (_frame_hits(page, image, area) for area in fitting)
-    if drawing == whole and any(map(_is_panel, page.vertices)):
+    drawing_hits, page_hits = (_frame_hits(page, image, area) for area in fitting)
+    if drawing_hits == page_hits and any(map(_is_panel, page.vertices)):
         raise ValueError(
             f"cannot tell whether the PNG shows the page or the drawing of "
             f"{page.name!r}, export it at 2x so that the box frames show"
         )
-    return fitting[0] if drawing >= whole else fitting[1]
+    return fitting[0] if drawing_hits >= page_hits else fitting[1]
+
+
+def _sides_apart(a: Box, b: Box) -> tuple[float, float, float, float]:
+    """Return how far each side of one box lies from the same side of another."""
+    return a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1
 
 
 def _colours(text: str) -> list[Colour]:

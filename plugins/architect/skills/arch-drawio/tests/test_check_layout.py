@@ -513,6 +513,79 @@ def test_unreadable_or_foreign_png(drawio, tmp_path: Path) -> None:
     assert check_layout.main([str(path), "--png", str(png)]) == 2
 
 
+@pytest.mark.parametrize(
+    ("stroke", "size", "margin"),
+    [
+        (1, (464, 64), 2),
+        (1, (925, 125), 1.25),
+        (1, (234, 34), 4),
+        (4, (306, 206), 3),
+        (4, (610, 410), 2.5),
+    ],
+)
+def test_png_with_the_export_margin(
+    drawio, stroke: int, size: tuple[int, int], margin: float
+) -> None:
+    """draw.io's PNGs of a 460x60 box at 1x, 2x and 0.5x and of a 300x200 box at
+    1x and 2x, as measured: the drawing grows by a margin of a few pixels."""
+    w, h = (460, 60) if stroke == 1 else (300, 200)
+    style = BOX + f"strokeWidth={stroke};"
+    (page,) = check_layout.load(drawio(box("a", 100, 100, w, h, "", style)))
+    area = check_layout._png_area(page, Image.new("RGB", size, "white"))
+    grown = (100 - margin, 100 - margin, 100 + w + margin, 100 + h + margin)
+    assert (area.x0, area.y0, area.x1, area.y1) == pytest.approx(grown)
+
+
+@pytest.mark.parametrize(
+    ("size", "inner"), [((470, 70), False), ((400, 64), False), ((470, 70), True)]
+)
+def test_png_beyond_the_export_margin(
+    drawio,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    size: tuple[int, int],
+    inner: bool,
+) -> None:
+    """A margin wider than half the stroke on the drawing's bounds and 3px is no
+    export of the drawing; a thick stroke inside the drawing does not widen it."""
+    thick = box("b", 200, 110, 40, 40, "", BOX + "strokeWidth=10;")
+    path = drawio(box("a", 100, 100, 460, 60, "", BOX), *([thick] if inner else []))
+    png = tmp_path / "wide.png"
+    Image.new("RGB", size, "white").save(png)
+    assert check_layout.main([str(path), "--png", str(png)]) == 2
+    assert "fits neither the page nor the drawing" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("size", "margin"), [((804, 404), 2), ((1605, 805), 1.25)])
+def test_png_of_a_drawing_that_fills_its_page(
+    drawio, size: tuple[int, int], margin: float
+) -> None:
+    """A drawing as large as its page is the drawing, margin included, without
+    weighing the frames: the page differs from it only by the margin."""
+    a = box("a", 0, 0, 200, 60, "Orders API", BOX)
+    b = box("b", 600, 340, 200, 60, "Billing API", BOX)
+    (page,) = check_layout.load(drawio(a, b))
+    image = Image.new("RGB", size, "white")
+    area = check_layout._png_area(page, image)
+    grown = (-margin, -margin, 800 + margin, 400 + margin)
+    assert (area.x0, area.y0, area.x1, area.y1) == pytest.approx(grown)
+
+
+def test_text_padding_through_the_export_margin(
+    drawio, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A 1x PNG of a 200x60 box is 204x64: text 13px from the PNG's left edge
+    is 11px from the frame."""
+    path = drawio(box("a", 100, 100, 200, 60, "Orders API", BOX))
+    image = Image.new("RGB", (204, 64), "white")
+    ImageDraw.Draw(image).rectangle([13, 14, 80, 24], fill="black")
+    png = tmp_path / "margin.png"
+    image.save(png)
+    assert check_layout.main([str(path), "--png", str(png)]) == 1
+    detail = "text-padding: text starts 11.0px from the left, under 12px"
+    assert capsys.readouterr().out.splitlines() == [f"Page:a: {detail}"]
+
+
 # --- --page -----------------------------------------------------------------
 
 
