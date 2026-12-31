@@ -37,7 +37,8 @@ the text widths no longer match the layout; say so instead of shipping a check m
 ## Workflow
 
 1. **Plan the layout on the 10px grid.** Sketch zones, then boxes inside them, 40px apart horizontally and 30px
-   vertically. Pick each element's kind by meaning (see the colour table in the reference), not by name.
+   vertically. In a zone, boxes start 15px from the sides and 35px below the top: `zone.inner()` gives that point.
+   Pick each element's kind by meaning (see the colour table in the reference), not by name.
 2. **Write the build script** next to the output, importing the helper:
 
    ```python
@@ -47,9 +48,9 @@ the text widths no longer match the layout; say so instead of shipping a check m
 
    d = Diagram()                       # 1280x720 px canvas, white background
    d.title(40, 30, 600, "Order platform")
-   d.zone(240, 80, 740, 480, "Order platform", kind="internal")
-   api = d.box(280, 310, 180, 60, "API gateway", sub="auth · limits", kind="gate")
-   svc = d.box(540, 310, 200, 60, "Orders service", code="orders-svc")
+   zone = d.zone(240, 80, 740, 480, "Order platform", kind="internal")
+   api = d.box(*zone.inner(), 180, 60, "API gateway", sub="auth · limits", kind="gate")
+   svc = d.box(*zone.inner(290), 180, 60, "Orders service", code="orders-svc")
    d.edge([api.right(), svc.left()], kind="gate", label="checked")
    for issue in d.qa():
        print(issue)
@@ -58,8 +59,8 @@ the text widths no longer match the layout; say so instead of shipping a check m
 
    [scripts/sample_diagram.py](scripts/sample_diagram.py) uses every kind and is the template to copy.
 3. **Run it and fix every `qa()` line.** It reports off-grid geometry, shapes off the canvas, overlapping boxes, text
-   over boxes or across a zone border, boxes hiding a zone label, edges through boxes and text that probably does not
-   fit.
+   over boxes or across a zone border, boxes hiding a zone label, shapes closer than 15px to a zone's sides or 35px to
+   its top, edges through boxes and text that probably does not fit.
 4. **Render and look.**
 
    ```bash
@@ -76,6 +77,7 @@ the text widths no longer match the layout; say so instead of shipping a check m
 
 All coordinates are px on the 1280×720 canvas. Every call returns a `Node` (or `Edge`); `node.left()`, `.right()`,
 `.top()`, `.bottom()` take a fraction along that side (default 0.5) and return the anchor point for an edge.
+`zone.inner(dx=0, dy=0)` returns the top-left point of a box in a zone or group, moved by `dx`, `dy`.
 
 | Call | Draws |
 |------|-------|

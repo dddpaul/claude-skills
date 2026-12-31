@@ -2,8 +2,9 @@
 
 A port of the arch-drawio studio preset to python-pptx. The slide is a
 1280x720 px canvas and 1 px is 9525 EMU, so draw.io geometry (10px grid,
-40/30px gaps, sizes, radii) carries over unchanged. Strokes and font sizes
-are given in px, as in the preset, and converted to points (1 px = 0.75 pt).
+15/35px offsets in zones, 40/30px gaps, sizes, radii) carries over
+unchanged. Strokes and font sizes are given in px, as in the preset, and
+converted to points (1 px = 0.75 pt).
 
 Typical build script::
 
@@ -12,8 +13,8 @@ Typical build script::
     d = Diagram()
     d.title(40, 30, 600, "Order flow")
     z = d.zone(40, 80, 600, 300, "INTERNAL", kind="internal")
-    a = d.box(80, 140, 200, 60, "Orders API", sub="REST")
-    b = d.store(380, 130, 160, 80, "orders", sub="PostgreSQL")
+    a = d.box(*z.inner(0, 10), 200, 60, "Orders API", sub="REST")
+    b = d.store(*z.inner(370), 200, 80, "orders", sub="PostgreSQL")
     d.edge([a.right(), b.left()], kind="path", label="writes")
     for issue in d.qa():
         print(issue)
@@ -108,7 +109,9 @@ CODE_PX = 11
 EDGE_LABEL_PX = 11.5
 HEADING_PX = 18
 INSET = 16
-LABEL_INSET_V = 13
+INSET_TOP = 12
+ZONE_INSET_X = 15  # box to the left and right sides of its zone
+ZONE_INSET_TOP = 35  # box to the top of its zone, under the label
 
 # Arrowhead size relative to the stroke width (sm/med/lg = 2/3/5x).
 ARROW_W = "lg"
@@ -196,6 +199,13 @@ class Node:
     def bottom(self, f: float = 0.5) -> Point:
         """Point on the bottom side, ``f`` of the way across."""
         return self.at(f, 1)
+
+    def inner(self, dx: float = 0, dy: float = 0) -> Point:
+        """Top-left point of a box in this zone or group, moved by ``dx``, ``dy``.
+
+        The first box sits 15px from the left side and 35px below the top.
+        """
+        return (self.x + ZONE_INSET_X + dx, self.y + ZONE_INSET_TOP + dy)
 
     @property
     def box(self) -> tuple[float, float, float, float]:
@@ -435,7 +445,7 @@ class Diagram:
     ) -> Node:
         """Tinted zone (external, internal, repo) or an unfilled gate fence.
 
-        The label is upper-cased and set top-left, 16px in and 13px down;
+        The label is upper-cased and set top-left, 16px in and 12px down;
         a fence puts it bottom-left. Draw a fence after the zones it crosses.
         """
         fill, stroke, width, dash = ZONES[kind]
@@ -445,9 +455,7 @@ class Diagram:
         _style_line(node.shape, stroke, width, dash)
         anchor = "bottom" if kind == "fence" else "top"
         inset = (
-            (INSET, 0, 8, LABEL_INSET_V)
-            if kind == "fence"
-            else (INSET, LABEL_INSET_V, 8, 0)
+            (INSET, 0, 8, INSET_TOP) if kind == "fence" else (INSET, INSET_TOP, 8, 0)
         )
         _write_text(
             node.shape, [_zone_label(label.upper())], anchor=anchor, inset=inset
@@ -464,7 +472,7 @@ class Diagram:
             node.shape,
             [_zone_label(label.upper())],
             anchor="top",
-            inset=(INSET, LABEL_INSET_V, 8, 0),
+            inset=(INSET, INSET_TOP, 8, 0),
         )
         node.text = [(label.upper(), LABEL_PX, SANS)]
         return node
@@ -480,21 +488,19 @@ class Diagram:
         code: str | None = None,
         kind: str = "plain",
     ) -> Node:
-        """Component box (plain, secret, deny, gate), 6px radius, text 16px in.
+        """Component box (plain, secret, deny, gate), 6px radius.
 
-        Give either ``sub`` (a muted subtitle under the title) or ``code``
-        (a Mono line 30px below the box top; the title moves to the top).
+        The text is top-aligned, 16px in and 12px down. Give either ``sub``
+        (a muted subtitle under the title) or ``code`` (a Mono line 30px
+        below the box top).
         """
         fill, stroke, width = BOXES[kind]
         node = self._rect(f"box-{kind}", x, y, w, h, BOX_RADIUS)
         _style_fill(node.shape, fill)
         _style_line(node.shape, stroke, width)
-        if code is None:
-            runs = _title_runs(title, sub)
-            _write_text(node.shape, runs, inset=(INSET, 0, 8, 0))
-        else:
-            runs = _title_runs(title, None)
-            _write_text(node.shape, runs, anchor="top", inset=(INSET, 12, 8, 0))
+        runs = _title_runs(title, sub if code is None else None)
+        _write_text(node.shape, runs, anchor="top", inset=(INSET, INSET_TOP, 8, 0))
+        if code is not None:
             self._text(
                 "code",
                 x,
@@ -697,9 +703,9 @@ class Diagram:
         """Return layout problems on a slide; an empty list means clean.
 
         Checks the grid, the canvas bounds, overlapping boxes, text over
-        boxes, boxes cut by a zone border, edges through boxes and text
-        that probably does not fit. It complements, not replaces, a look
-        at the rendered PNG.
+        boxes, boxes cut by a zone border or closer to it than 15/35px,
+        edges through boxes and text that probably does not fit. It
+        complements, not replaces, a look at the rendered PNG.
         """
         return run_checks(self.pages[page])
 
@@ -733,25 +739,54 @@ def _segment_hits(p: Point, q: Point, box: tuple) -> bool:
     return False
 
 
+def _walls(nodes: Sequence[Node]) -> list[Node]:
+    """Zones, groups and fences: the shapes that hold others."""
+    return [n for n in nodes if n.role in ("container", "fence")]
+
+
 def _name(node: Node) -> str:
     label = node.text[0][0] if node.text else ""
     return f"{node.kind} {label!r}" if label else node.kind
 
 
+def _off_grid_waypoints(points: Sequence[Point]) -> list[Point]:
+    """Inner waypoints off the grid, apart from the two allowed cases.
+
+    A waypoint may keep the line of an end point, which sits on a shape
+    anchor, or run midway between the two ends (a corridor's centre line).
+    """
+    (ax, ay), (bx, by) = points[0], points[-1]
+    return [
+        (x, y)
+        for x, y in points[1:-1]
+        if (x % GRID and x not in (ax, bx, (ax + bx) / 2))
+        or (y % GRID and y not in (ay, by))
+    ]
+
+
+def _on_grid(node: Node, walls: Sequence[Node]) -> bool:
+    """True when a shape is on the grid, or on the 15/35px one of its zone."""
+    if node.w % GRID or node.h % GRID:
+        return False
+    holders = [c for c in walls if c is not node and _inside(node.box, c.box)]
+    xs = [0, *(c.x + ZONE_INSET_X for c in holders)]
+    ys = [0, *(c.y + ZONE_INSET_TOP for c in holders)]
+    return any((node.x - x) % GRID == 0 for x in xs) and any(
+        (node.y - y) % GRID == 0 for y in ys
+    )
+
+
 def _check_grid(items: Sequence[Node | Edge]) -> list[str]:
     issues = []
+    walls = _walls([i for i in items if isinstance(i, Node)])
     for item in items:
         if isinstance(item, Edge):
-            # The end points sit on shape anchors (a chip centre is 15px down).
-            inner = item.points[1:-1]
-            off = [p for p in inner if p[0] % GRID or p[1] % GRID]
+            off = _off_grid_waypoints(item.points)
             if off:
                 issues.append(
                     f"edge-{item.kind}: waypoints off the {GRID}px grid {off}"
                 )
-        elif item.role not in ("label", "inner", "image") and any(
-            v % GRID for v in (item.x, item.y, item.w, item.h)
-        ):
+        elif item.role not in ("label", "inner", "image") and not _on_grid(item, walls):
             issues.append(f"{_name(item)}: geometry off the {GRID}px grid")
     return issues
 
@@ -806,7 +841,7 @@ def _label_band(node: Node) -> tuple[float, float, float, float]:
 
 def _check_containers(nodes: Sequence[Node]) -> list[str]:
     issues = []
-    walls = [n for n in nodes if n.role in ("container", "fence")]
+    walls = _walls(nodes)
     for n in nodes:
         if n.role in ("inner", "image"):
             continue
@@ -831,6 +866,24 @@ def _check_containers(nodes: Sequence[Node]) -> list[str]:
                 and not _inside(c.box, n.box)
             ):
                 issues.append(f"{_name(n)} covers the label of {_name(c)}")
+    return issues
+
+
+def _check_zone_insets(nodes: Sequence[Node]) -> list[str]:
+    """Shapes closer than 15px to a side or 35px to the top of their zone."""
+    issues = []
+    for c in _walls(nodes):
+        x0, y0 = c.inner()
+        x1 = c.x + c.w - ZONE_INSET_X
+        y1 = c.y + c.h - (ZONE_INSET_TOP if c.role == "fence" else 0)
+        for n in nodes:
+            if n is c or n.role not in ("node", "container", "fence"):
+                continue
+            if _inside(n.box, c.box) and not _inside(n.box, (x0, y0, x1, y1)):
+                issues.append(
+                    f"{_name(n)} is closer than {ZONE_INSET_X}px to a side "
+                    f"or {ZONE_INSET_TOP}px to the label side of {_name(c)}"
+                )
     return issues
 
 
@@ -881,6 +934,7 @@ def run_checks(items: Sequence[Node | Edge]) -> list[str]:
         *_check_bounds(items),
         *_check_overlaps(nodes),
         *_check_containers(nodes),
+        *_check_zone_insets(nodes),
         *_check_edges(items),
         *_check_text_fit(nodes),
     ]

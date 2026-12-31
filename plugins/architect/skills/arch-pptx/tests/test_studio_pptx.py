@@ -13,6 +13,7 @@ import importlib.util
 import re
 import struct
 import sys
+import textwrap
 import zlib
 from pathlib import Path
 
@@ -145,7 +146,10 @@ def test_zone_kinds(kind, fill, stroke, dash) -> None:
     assert run._r.rPr.get("spc") == "63"
     assert str(run.font.color.rgb) == "5A6575"
     anchor = "b" if kind == "fence" else "t"
-    assert shape.text_frame._bodyPr.get("anchor") == anchor
+    tf = shape.text_frame
+    assert tf._bodyPr.get("anchor") == anchor
+    assert tf.margin_left == 16 * 9525
+    assert (tf.margin_bottom if kind == "fence" else tf.margin_top) == 12 * 9525
 
 
 @pytest.mark.parametrize(
@@ -165,7 +169,8 @@ def test_box_kinds(kind, fill, stroke, width_px) -> None:
     assert str(b.shape.line.color.rgb) == stroke
     assert b.shape.line.width == round(width_px * 9525)
     tf = b.shape.text_frame
-    assert tf.margin_left == 16 * 9525
+    assert tf._bodyPr.get("anchor") == "t"
+    assert (tf.margin_left, tf.margin_top) == (16 * 9525, 12 * 9525)
     title, sub = (p.runs[0] for p in tf.paragraphs)
     assert (title.font.name, title.font.bold, title.font.size.pt) == (
         "IBM Plex Sans",
@@ -311,6 +316,41 @@ def test_qa_flags_text_over_a_zone_border_and_label() -> None:
     assert "edge-label 'crossing' is cut by the border" in issues
 
 
+def test_qa_accepts_the_zone_offsets_off_the_grid() -> None:
+    d = sp.Diagram()
+    zone = d.zone(100, 100, 400, 200, "Zone")
+    assert zone.inner() == (115, 135)
+    assert zone.inner(200, 10) == (315, 145)
+    d.box(*zone.inner(), 170, 60, "A")
+    d.box(*zone.inner(200), 170, 60, "B")
+    assert d.qa() == []
+
+
+@pytest.mark.parametrize(
+    ("x", "y"), [(110, 135), (325, 135), (115, 130)], ids=["left", "right", "top"]
+)
+def test_qa_flags_a_box_too_close_to_its_zone(x: int, y: int) -> None:
+    d = sp.Diagram()
+    d.zone(100, 100, 400, 200, "Zone")
+    d.box(x, y, 170, 60, "A")
+    assert any("box-plain 'A' is closer than 15px" in i for i in d.qa())
+
+
+def test_qa_keeps_the_label_side_of_a_fence_free() -> None:
+    d = sp.Diagram()
+    fence = d.zone(100, 100, 200, 120, "Fence", kind="fence")
+    d.box(*fence.inner(), 170, 60, "A")
+    assert any("closer than 15px" in i for i in d.qa())
+
+
+def test_qa_accepts_a_corridor_centre_line_only() -> None:
+    d = sp.Diagram()
+    d.edge([(215, 165), (265, 165), (265, 300), (315, 300)])
+    assert not any("waypoints" in i for i in d.qa())
+    d.edge([(215, 465), (262, 465), (262, 600), (315, 600)])
+    assert any("waypoints off the 10px grid" in i for i in d.qa())
+
+
 def test_qa_flags_text_that_does_not_fit() -> None:
     d = sp.Diagram()
     d.box(40, 40, 80, 60, "A very long component name")
@@ -339,6 +379,17 @@ def test_add_png_fits_another_aspect_and_adds_a_slide(tmp_path: Path) -> None:
     assert len(d.prs.slides) == 2
     assert pic.height == d.prs.slide_height
     assert pic.left == (d.prs.slide_width - pic.width) // 2
+
+
+def test_docstring_example_builds_clean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    example = re.search(r"::\n\n((?:    .*\n|\n)+)", sp.__doc__)
+    assert example
+    scope: dict = {}
+    exec(textwrap.dedent(example.group(1)), scope)
+    assert scope["d"].qa() == []
 
 
 def test_sample_builds_clean_and_reopens(tmp_path: Path) -> None:

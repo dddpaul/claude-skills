@@ -14,7 +14,7 @@ feature was translated to DrawingML.
 | Slide | 16:9, 13.333 × 7.5 in = 1280 × 720 px at 96 dpi |
 | Geometry | 1 px = 9525 EMU; draw.io coordinates, sizes, gaps and radii port unchanged |
 | Strokes and fonts | given in px as in the preset, written in pt: 1 px = 0.75 pt |
-| Grid | 10 px for every shape and waypoint; 40 px horizontal and 30 px vertical gaps |
+| Grid | 10 px for sizes, zone positions and waypoints; 40 px horizontal and 30 px vertical gaps. Off it: the 15 / 35 px offsets in zones, the centre line of an arrow corridor between two columns, and the run of an arrow on the line of its own end point |
 
 The draw.io rules still apply: explicit entry and exit points, no edge through a box, labels on the grid.
 
@@ -80,7 +80,8 @@ another face and widths change.
 | `absoluteArcSize=1;arcSize=d` | `roundRect` with `adj` = radius / min(width, height); radii 10, 8, 6, 4 px as in the preset |
 | person `arcSize=50` | `roundRect` with `adj` = 0.5 (a pill) |
 | `shape=cylinder3;size=10` | `can` with a 20 px top ellipse: `adj` = 20 / min(width, height) |
-| `spacingLeft=16` and friends | text-frame insets (`lIns`, `tIns`, …) in EMU; geometry stays on the grid |
+| `spacingLeft=16;spacingTop=12` and friends | text-frame insets (`lIns`, `tIns`, …) in EMU |
+| Box in a zone (`parent`, `x="15" y="35"`) | absolute coordinates from `zone.inner()`: 15 px in and 35 px down from the zone's corner |
 | Edge `value` as label | a separate text box in the edge colour: just above a horizontal run, 6 px right of a vertical one, or at an explicit point |
 | Code line cell inside a box | a separate Mono text box 30 px below the box top, same x and width, 20 px high |
 | Orthogonal edge with waypoints | one freeform (`a:custGeom`) open polyline through the explicit points, no fill |
@@ -91,7 +92,7 @@ edge through a box.
 
 ## Zones
 
-Rounded rectangles, 10 px radius. Label top-left, 16 px in and 13 px down; a fence puts it bottom-left, 13 px up.
+Rounded rectangles, 10 px radius. Label top-left, 16 px in and 12 px down; a fence puts it bottom-left, 12 px up.
 
 | Zone | Fill | Stroke | Dash |
 |------|------|--------|------|
@@ -100,12 +101,17 @@ Rounded rectangles, 10 px radius. Label top-left, 16 px in and 13 px down; a fen
 | repo | repo | line, 1 | solid |
 | fence | none | gate, 1 | 3 4 |
 
+A box in a zone sits 15 px inside the zone's left and right sides and 35 px below its top, under the zone label. Both are
+also the minimum: a box may sit deeper to line up with a neighbour, never closer. Groups, stores, chips and nested zones
+follow the same offsets, and so does whatever sits in a group or a fence; a fence also keeps 35 px free above its bottom
+side, where its label is. `zone.inner()` returns the point for the first box and `qa()` flags anything closer.
+
 Add a fence after the zones it crosses; it has no fill, so it never hides them.
 
 ## Boxes
 
-Rounded rectangles, 6 px radius, text left-aligned 16 px in (8 px right inset). Title 13 px bold fg; under
-it a subtitle at 11.5 px muted, or a code line at 11 px Mono muted (then the title is top-aligned 12 px down).
+Rounded rectangles, 6 px radius, text left-aligned 16 px in (8 px right inset) and top-aligned 12 px down, so titles in a
+row sit on one line. Title 13 px bold fg; under it a subtitle at 11.5 px muted, or a code line at 11 px Mono muted.
 
 | Box | Fill | Stroke | Width |
 |-----|------|--------|-------|
@@ -124,9 +130,10 @@ it a subtitle at 11.5 px muted, or a code line at 11 px Mono muted (then the tit
 | chip, deny | same as chip | panel | deny, 1 | 11 px Mono in deny |
 | person | pill | panel | line, 1.2 | box title and subtitle, centred |
 
-A chip is 30 px high and a box is best 50 px high next to it: their centres then differ by a whole 10 px step and an
-edge between them runs straight. Edge end points sit on shape anchors, so a chip-centre end point may be 5 px off the
-grid; inner waypoints may not.
+Put a chip and the box it is joined to on one centre line, so that the edge between them runs straight: a 60 px box
+placed 35 px below its zone's top and a 30 px chip on the grid both have centres that end in 5. Edge end points sit on
+shape anchors, so they may be off the grid; an inner waypoint may be off it only on the line of an end point or midway
+between the two ends.
 
 ## Edges
 
