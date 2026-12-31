@@ -1,6 +1,6 @@
 ---
 name: arch-pptx
-description: Render a free-form architecture diagram in the studio preset (white boxes on tinted zones, IBM Plex type, colour only for deny/gate/ok meaning) as native, editable PowerPoint shapes on a 16:9 slide, through a shipped python-pptx helper, with an embedded draw.io PNG as the fallback. Use when the user asks for a studio-style architecture diagram in PPTX or PowerPoint, a "studio slide", or "arch-pptx". Not for draw.io files (use arch-drawio), architecture committee (AK) review decks (use ak-style), bank-standard sequence diagrams (use abs-puml), or bank-standard slides — a bank layer landscape, a topic × function matrix, or an AS IS / TO BE systems map routes to abs-slide even when the user says "studio".
+description: Render a free-form architecture diagram in the studio preset (white boxes on tinted zones, IBM Plex type, colour only for meaning) as native, editable PowerPoint shapes on a 16:9 slide, through a shipped python-pptx helper, with an embedded draw.io PNG as the fallback. Use when the user asks for a studio-style architecture diagram in PPTX or PowerPoint, a "studio slide", or "arch-pptx". Not for draw.io files (use arch-drawio), architecture committee (AK) review decks (use ak-style), bank-standard sequence diagrams (use abs-puml), or bank-standard slides — a bank layer landscape, a topic × function matrix, or an AS IS / TO BE systems map routes to abs-slide even when the user says "studio".
 ---
 
 # Studio Architecture Diagrams in PPTX
@@ -81,13 +81,13 @@ All coordinates are px on the 1280×720 canvas. Every call returns a `Node` (or 
 |------|-------|
 | `zone(x, y, w, h, label, kind)` | `external` / `internal` / `repo` tinted zone, or a dashed `fence` (label bottom-left) |
 | `group(x, y, w, h, label)` | white group inside a zone: a cluster, a namespace |
-| `box(x, y, w, h, title, sub=None, code=None, kind)` | `plain` / `secret` (`deny`) / `gate` box, subtitle or Mono code line |
+| `box(x, y, w, h, title, sub=None, code=None, kind)` | `plain` / `secret` / `deny` / `gate` box, subtitle or Mono code line |
 | `chip(x, y, w, label, kind)` | 30px topic or queue chip, `plain` or `deny` |
 | `store(x, y, w, h, title, sub=None, kind)` | data store cylinder, `plain` or `secret` |
 | `person(x, y, w, h, title, sub=None)` | user or role pill |
 | `title(x, y, w, text)` | diagram title, Plex Sans Condensed |
 | `note(x, y, w, h, text, color="gate", mono=False)` | free note |
-| `edge(points, kind, is_async, two_way, label, label_at, label_segment, mono_label)` | `default` / `deny` / `ok` / `gate` polyline through explicit points |
+| `edge(points, kind, is_async, two_way, label, label_at, label_segment, mono_label)` | `path` / `side` (the default) / `deny` / `ok` / `gate` polyline through explicit points |
 | `add_png(path)` | fallback: a PNG full-bleed on a new slide |
 | `new_slide()`, `qa(page)`, `save(path)` | deck handling |
 

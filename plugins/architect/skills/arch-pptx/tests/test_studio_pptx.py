@@ -1,7 +1,7 @@
 """Verify the arch-pptx helper reproduces the studio preset in PPTX.
 
 Hermetic: python-pptx only, no LibreOffice and no fonts needed. Covers
-the eleven tokens (against both the arch-drawio source of truth and this
+the palette tokens (against both the arch-drawio source of truth and this
 skill's reference), px -> EMU/pt conversions, per-kind shape properties,
 the ``custDash`` / ``tailEnd`` XML, the QA checks, ``add_png`` and a
 build-and-reopen of the sample diagram.
@@ -43,7 +43,7 @@ sample = _load("sample_diagram")
 
 
 def _palette(path: Path) -> dict[str, str]:
-    rows = re.findall(r"^\| (\w+) \| (#[0-9a-f]{6}) \|", path.read_text(), re.M)
+    rows = re.findall(r"^\| ([\w-]+) \| (#[0-9a-f]{6}) \|", path.read_text(), re.M)
     return dict(rows)
 
 
@@ -69,12 +69,12 @@ def _png(width: int, height: int) -> bytes:
 # --- tokens and conversions ---------------------------------------------------
 
 
-def test_eleven_tokens_match_the_drawio_preset() -> None:
-    assert len(sp.TOKENS) == 11
+def test_tokens_match_the_drawio_preset() -> None:
+    assert len(sp.TOKENS) == 17
     assert sp.TOKENS == _palette(DRAWIO_REF)
 
 
-def test_reference_lists_the_same_eleven_tokens() -> None:
+def test_reference_lists_the_same_tokens() -> None:
     assert _palette(PPTX_REF) == sp.TOKENS
 
 
@@ -122,7 +122,7 @@ def test_unknown_token_is_rejected() -> None:
         ("external", "EAF0F8", "C3CCD7", ("500000", "400000")),
         ("internal", "E9F4EC", "2C7A4B", None),
         ("repo", "F1EFE9", "C3CCD7", None),
-        ("fence", None, "A8681A", ("300000", "400000")),
+        ("fence", None, "D08700", ("300000", "400000")),
     ],
 )
 def test_zone_kinds(kind, fill, stroke, dash) -> None:
@@ -149,14 +149,19 @@ def test_zone_kinds(kind, fill, stroke, dash) -> None:
 
 
 @pytest.mark.parametrize(
-    ("kind", "stroke", "width_px"),
-    [("plain", "C3CCD7", 1.2), ("secret", "B3362B", 1.6), ("gate", "A8681A", 2)],
+    ("kind", "fill", "stroke", "width_px"),
+    [
+        ("plain", "FFFFFF", "C3CCD7", 1.2),
+        ("secret", "F4EFFB", "6F4BB0", 1.6),
+        ("deny", "FBEBE9", "B3362B", 1.6),
+        ("gate", "FFF6E0", "D08700", 2),
+    ],
 )
-def test_box_kinds(kind, stroke, width_px) -> None:
+def test_box_kinds(kind, fill, stroke, width_px) -> None:
     d = sp.Diagram()
     b = d.box(40, 40, 200, 60, "Title", sub="sub", kind=kind)
     assert b.shape.adjustments[0] == pytest.approx(6 / 60, abs=1e-5)
-    assert str(b.shape.fill.fore_color.rgb) == "FFFFFF"
+    assert str(b.shape.fill.fore_color.rgb) == fill
     assert str(b.shape.line.color.rgb) == stroke
     assert b.shape.line.width == round(width_px * 9525)
     tf = b.shape.text_frame
@@ -193,6 +198,8 @@ def test_chip_store_person_group_title_note() -> None:
     store = d.store(40, 100, 140, 80, "db", kind="secret")
     assert store.shape.auto_shape_type == MSO_SHAPE.CAN
     assert store.shape.line.width == round(1.6 * 9525)
+    assert str(store.shape.line.color.rgb) == "6F4BB0"
+    assert str(store.shape.fill.fore_color.rgb) == "F4EFFB"
 
     person = d.person(40, 200, 140, 60, "User")
     assert person.shape.adjustments[0] == pytest.approx(0.5, abs=1e-5)
@@ -210,7 +217,7 @@ def test_chip_store_person_group_title_note() -> None:
     )
 
     note = d.note(40, 340, 200, 20, "masked")
-    assert str(note.shape.text_frame.paragraphs[0].runs[0].font.color.rgb) == "A8681A"
+    assert str(note.shape.text_frame.paragraphs[0].runs[0].font.color.rgb) == "D08700"
 
 
 def test_shapes_carry_no_theme_style() -> None:
@@ -227,10 +234,11 @@ def test_shapes_carry_no_theme_style() -> None:
 @pytest.mark.parametrize(
     ("kind", "color", "width_px"),
     [
-        ("default", "18202B", 1.5),
+        ("path", "1D63B8", 1.6),
+        ("side", "8A94A3", 1.5),
         ("deny", "B3362B", 1.6),
         ("ok", "2C7A4B", 1.6),
-        ("gate", "A8681A", 1.6),
+        ("gate", "D08700", 1.6),
     ],
 )
 def test_edge_kinds(kind, color, width_px) -> None:
@@ -353,7 +361,7 @@ def test_sample_builds_clean_and_reopens(tmp_path: Path) -> None:
         "title",
     } <= kinds
     edges = [i for i in d.items if isinstance(i, sp.Edge)]
-    assert {e.kind for e in edges} == {"default", "deny", "ok", "gate"}
+    assert {e.kind for e in edges} == {"path", "side", "deny", "ok", "gate"}
     out = d.save(tmp_path / "sample.pptx")
     reopened = Presentation(str(out))
     assert len(reopened.slides) == 1

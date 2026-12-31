@@ -14,7 +14,7 @@ Typical build script::
     z = d.zone(40, 80, 600, 300, "INTERNAL", kind="internal")
     a = d.box(80, 140, 200, 60, "Orders API", sub="REST")
     b = d.store(380, 130, 160, 80, "orders", sub="PostgreSQL")
-    d.edge([a.right(), b.left()], label="writes")
+    d.edge([a.right(), b.left()], kind="path", label="writes")
     for issue in d.qa():
         print(issue)
     d.save("order-flow.pptx")
@@ -44,9 +44,15 @@ TOKENS: dict[str, str] = {
     "ext": "#eaf0f8",
     "int": "#e9f4ec",
     "repo": "#f1efe9",
+    "gate": "#d08700",
+    "gate-fill": "#fff6e0",
+    "secret": "#6f4bb0",
+    "secret-fill": "#f4effb",
     "deny": "#b3362b",
-    "gate": "#a8681a",
+    "deny-fill": "#fbebe9",
     "ok": "#2c7a4b",
+    "path": "#1d63b8",
+    "side": "#8a94a3",
     "bg": "#f4f6f8",
 }
 
@@ -59,7 +65,7 @@ CANVAS_H = 720
 GRID = 10
 EMU_PER_PX = 9525
 
-# --- per-kind specs: (fill, stroke, stroke px, dash, radius px) ---------------
+# --- per-kind specs: (fill, stroke, stroke px[, dash]); edges have no fill -----
 
 ZONES: dict[str, tuple[str | None, str, float, str | None]] = {
     "external": ("ext", "line", 1, "5 4"),
@@ -67,19 +73,20 @@ ZONES: dict[str, tuple[str | None, str, float, str | None]] = {
     "repo": ("repo", "line", 1, None),
     "fence": (None, "gate", 1, "3 4"),
 }
-BOXES: dict[str, tuple[str, float]] = {
-    "plain": ("line", 1.2),
-    "secret": ("deny", 1.6),
-    "deny": ("deny", 1.6),
-    "gate": ("gate", 2),
+BOXES: dict[str, tuple[str, str, float]] = {
+    "plain": ("panel", "line", 1.2),
+    "secret": ("secret-fill", "secret", 1.6),
+    "deny": ("deny-fill", "deny", 1.6),
+    "gate": ("gate-fill", "gate", 2),
 }
-STORES: dict[str, tuple[str, float]] = {
-    "plain": ("line", 1.2),
-    "secret": ("deny", 1.6),
+STORES: dict[str, tuple[str, str, float]] = {
+    "plain": ("panel", "line", 1.2),
+    "secret": ("secret-fill", "secret", 1.6),
 }
 CHIPS: dict[str, str] = {"plain": "muted", "deny": "deny"}
 EDGES: dict[str, tuple[str, float]] = {
-    "default": ("fg", 1.5),
+    "path": ("path", 1.6),
+    "side": ("side", 1.5),
     "deny": ("deny", 1.6),
     "ok": ("ok", 1.6),
     "gate": ("gate", 1.6),
@@ -473,14 +480,14 @@ class Diagram:
         code: str | None = None,
         kind: str = "plain",
     ) -> Node:
-        """Component box (plain, secret/deny, gate), 6px radius, text 16px in.
+        """Component box (plain, secret, deny, gate), 6px radius, text 16px in.
 
         Give either ``sub`` (a muted subtitle under the title) or ``code``
         (a Mono line 30px below the box top; the title moves to the top).
         """
-        stroke, width = BOXES[kind]
+        fill, stroke, width = BOXES[kind]
         node = self._rect(f"box-{kind}", x, y, w, h, BOX_RADIUS)
-        _style_fill(node.shape, "panel")
+        _style_fill(node.shape, fill)
         _style_line(node.shape, stroke, width)
         if code is None:
             runs = _title_runs(title, sub)
@@ -526,10 +533,10 @@ class Diagram:
         kind: str = "plain",
     ) -> Node:
         """Data store cylinder (plain or secret), title and subtitle centred."""
-        stroke, width = STORES[kind]
+        fill, stroke, width = STORES[kind]
         node = self._rect(f"store-{kind}", x, y, w, h, 0, shape_type=MSO_SHAPE.CAN)
         node.shape.adjustments[0] = min(0.5, STORE_CAP / min(w, h))
-        _style_fill(node.shape, "panel")
+        _style_fill(node.shape, fill)
         _style_line(node.shape, stroke, width)
         runs = _title_runs(title, sub)
         _write_text(node.shape, runs, align="center", inset=(8, 0, 8, 0))
@@ -573,7 +580,7 @@ class Diagram:
     def edge(
         self,
         points: Sequence[Point],
-        kind: str = "default",
+        kind: str = "side",
         is_async: bool = False,
         two_way: bool = False,
         label: str | None = None,
@@ -582,6 +589,9 @@ class Diagram:
         mono_label: bool = False,
     ) -> Edge:
         """Straight or orthogonal edge through explicit px waypoints.
+
+        ``kind`` is the edge's place in the path (``path`` for the main
+        request path, ``side`` for the rest) or ``deny``, ``ok``, ``gate``.
 
         The arrowhead sits on the last point; ``two_way`` adds one on the
         first. ``is_async`` dashes the line 4 3. There is no routing: give

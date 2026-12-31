@@ -1,7 +1,7 @@
 """Build the arch-pptx sample: an order platform in the studio preset.
 
 It uses a zone of each tint, a fence, a group, a box of each kind, chips,
-data stores, a person and all four edge kinds with the async and two-way
+data stores, a person and all five edge kinds with the async and two-way
 modifiers. Run it as a template for a new diagram::
 
     uv run python sample_diagram.py out.pptx
@@ -40,7 +40,12 @@ def build() -> Diagram:
     orders = d.store(800, 300, 140, 80, "orders", sub="PostgreSQL")
     replica = d.store(800, 440, 140, 80, "replica", sub="PostgreSQL")
 
-    d.edge([customer.right(), gateway.left()], label="HTTPS", label_at=(190, 322))
+    d.edge(
+        [customer.right(), gateway.left()],
+        kind="path",
+        label="HTTPS",
+        label_at=(190, 322),
+    )
     d.edge([gateway.right(), service.left()], kind="gate", label="checked")
     d.edge([service.right(), orders.left()], kind="ok", label="writes")
     d.edge([partner.left(), orders.right()], kind="deny", label="denied")

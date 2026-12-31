@@ -3,11 +3,11 @@ id: TASK-90
 title: >-
   Studio preset: separate secret from deny, brighter gate, role fills and
   path-coloured arrows
-status: To Do
+status: Done
 assignee:
   - '@mac'
 created_date: '2026-12-31T11:59:15Z'
-updated_date: '2026-12-31T12:33:05Z'
+updated_date: '2026-12-31T12:56:41Z'
 labels: []
 dependencies:
   - TASK-89
@@ -66,11 +66,27 @@ This repo is public: generic style rules only, no project or company names.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The palette in references/style-studio.md has gate #d08700 with fill #fff6e0, a new secret #6f4bb0 with fill #f4effb, deny #b3362b with fill #fbebe9 for refused paths only, path #1d63b8 and side #8a94a3, and no #a8681a remains under plugins/architect
-- [ ] #2 Secret boxes and stores use the secret colour in style-studio.md and arch-pptx; gate, secret and deny boxes carry their fill
-- [ ] #3 Edge kinds in style-studio.md: main path in path, secondary arrows in side, refused in deny; the SKILL.md summary sentence and arch-pptx SKILL.md description match the new meanings
-- [ ] #4 arch-pptx style-studio-pptx.md and studio_pptx.py carry the same palette and a secret box kind; uv run pytest plugins/architect/skills/arch-pptx passes; the example PPTX and PNG are regenerated
-- [ ] #5 The three example .drawio assets use the new colours and parse as XML
-- [ ] #6 A test asserts both style references hold the same role colours and that every pair of gate, secret, deny, ok, path and side strokes has CIE76 Delta E >= 20
-- [ ] #7 plugins/architect/.claude-plugin/plugin.json version gets a minor bump; uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper failure
+- [x] #1 The palette in references/style-studio.md has gate #d08700 with fill #fff6e0, a new secret #6f4bb0 with fill #f4effb, deny #b3362b with fill #fbebe9 for refused paths only, path #1d63b8 and side #8a94a3, and no #a8681a remains under plugins/architect
+- [x] #2 Secret boxes and stores use the secret colour in style-studio.md and arch-pptx; gate, secret and deny boxes carry their fill
+- [x] #3 Edge kinds in style-studio.md: main path in path, secondary arrows in side, refused in deny; the SKILL.md summary sentence and arch-pptx SKILL.md description match the new meanings
+- [x] #4 arch-pptx style-studio-pptx.md and studio_pptx.py carry the same palette and a secret box kind; uv run pytest plugins/architect/skills/arch-pptx passes; the example PPTX and PNG are regenerated
+- [x] #5 The three example .drawio assets use the new colours and parse as XML
+- [x] #6 A test asserts both style references hold the same role colours and that every pair of gate, secret, deny, ok, path and side strokes has CIE76 Delta E >= 20
+- [x] #7 plugins/architect/.claude-plugin/plugin.json version gets a minor bump; uv run ruff check . passes and uv run pytest passes apart from the known test_decision_tree_helper failure
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan: palette table gains gate-fill/secret/secret-fill/deny-fill/path/side rows (one hex per row); the default edge kind is replaced by path and side; mirror in arch-pptx; recolour the 3 drawio examples; Delta E test; render with LibreOffice and draw.io.
+
+Implemented: one hex per palette row (role fills are gate-fill, secret-fill, deny-fill). The default edge kind is gone: path (1.6) or side (1.5, the helper's default). Chips and the BPMN error end keep the white fill; only boxes and secret stores are filled. The studio-example legend splits refuses / holds a secret and gains a secondary-path row. Smallest role Delta E is 27.2 (secret/path). Example PPTX and PNG regenerated (LibreOffice, IBM Plex); the three drawio examples checked in a draw.io render. ruff clean; pytest 823 passed, only the known test_decision_tree_helper failure.
+Follow-up: side (#8a94a3) and gate (#d08700) edge labels at 11.5px have about 3:1 contrast on white; consider muted label text for side edges.
+Follow-up: studio-kafka-example.drawio uses role colours without the legend the preset asks for.
+
+Commit: `282195b` - task-90: separate secret from deny, brighten gate, fill role boxes and colour arrows by path in the studio preset; architect plugin 1.2.0
+
+Commit: `b676203` - task-90: align gate edge wording and the sample render size with the preset
+
+Review: APPROVED b676203bc907ecc06348c6e2ed47ffc0a222a26d
+<!-- SECTION:NOTES:END -->

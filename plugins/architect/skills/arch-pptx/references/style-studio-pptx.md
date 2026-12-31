@@ -2,9 +2,10 @@
 
 The PPTX port of the studio preset whose source of truth is arch-drawio's
 [style-studio.md](../../arch-drawio/references/style-studio.md): white boxes on lightly tinted zones, IBM Plex type,
-colour only for meaning. Red marks refused paths and boxes that hold secrets, amber marks gates and masking, green marks
-the trusted path. Every value below is applied by [scripts/studio_pptx.py](../scripts/studio_pptx.py); this file
-records what each value is and how a draw.io feature was translated to DrawingML.
+colour only for meaning. Red marks refused paths and losses, violet marks boxes that hold a secret, amber marks gates and
+masking, green marks the trusted path; blue arrows are the main path, grey ones are secondary. Every value below is
+applied by [scripts/studio_pptx.py](../scripts/studio_pptx.py); this file records what each value is and how a draw.io
+feature was translated to DrawingML.
 
 ## Canvas and units
 
@@ -19,20 +20,26 @@ The draw.io rules still apply: explicit entry and exit points, no edge through a
 
 ## Palette
 
-Light only. Use these eleven values and nothing else.
+Light only. Use these seventeen values and nothing else.
 
 | Token | Hex | Use |
 |-------|-----|-----|
 | panel | #ffffff | slide background, box fill |
-| fg | #18202b | box titles, default edges and their arrowheads |
+| fg | #18202b | box titles |
 | muted | #5a6575 | subtitles, zone labels, code labels |
 | line | #c3ccd7 | plain box strokes, external and repo zone strokes |
 | ext | #eaf0f8 | external zone fill |
 | int | #e9f4ec | internal zone fill |
 | repo | #f1efe9 | repository / data zone fill |
-| deny | #b3362b | refused edges, secret-holding and deny boxes |
-| gate | #a8681a | gate boxes, masked edges, fence zone, fence notes |
+| gate | #d08700 | boxes that check or transform what passes, masked edges, fence zone, fence notes |
+| gate-fill | #fff6e0 | gate box fill |
+| secret | #6f4bb0 | boxes and stores that hold a secret (password, key) |
+| secret-fill | #f4effb | secret box and store fill |
+| deny | #b3362b | refused paths and losses only: their edges, chips and deny boxes |
+| deny-fill | #fbebe9 | deny box fill |
 | ok | #2c7a4b | trusted edges, internal zone stroke |
+| path | #1d63b8 | the main request path's edges |
+| side | #8a94a3 | secondary edges |
 | bg | #f4f6f8 | optional slide background when the diagram stands on its own |
 
 `Diagram(background="panel")` is the default; pass `background="bg"` for a standalone slide.
@@ -57,8 +64,8 @@ another face and widths change.
 |----|----|---------|
 | 1 | 0.75 | zones, groups, chips |
 | 1.2 | 0.9 | plain boxes, plain stores, person |
-| 1.5 | 1.125 | default edges |
-| 1.6 | 1.2 | secret boxes and stores, deny / ok / gate edges |
+| 1.5 | 1.125 | side edges |
+| 1.6 | 1.2 | secret and deny boxes, secret stores, path / deny / ok / gate edges |
 | 2 | 1.5 | gate boxes |
 
 ## Translation choices
@@ -97,21 +104,22 @@ Add a fence after the zones it crosses; it has no fill, so it never hides them.
 
 ## Boxes
 
-Rounded rectangles, 6 px radius, panel fill, text left-aligned 16 px in (8 px right inset). Title 13 px bold fg; under
+Rounded rectangles, 6 px radius, text left-aligned 16 px in (8 px right inset). Title 13 px bold fg; under
 it a subtitle at 11.5 px muted, or a code line at 11 px Mono muted (then the title is top-aligned 12 px down).
 
-| Box | Stroke | Width |
-|-----|--------|-------|
-| plain | line | 1.2 |
-| secret / deny | deny | 1.6 |
-| gate | gate | 2 |
+| Box | Fill | Stroke | Width |
+|-----|------|--------|-------|
+| plain | panel | line | 1.2 |
+| secret | secret-fill | secret | 1.6 |
+| deny | deny-fill | deny | 1.6 |
+| gate | gate-fill | gate | 2 |
 
 ## Architecture kinds
 
 | Kind | Shape | Fill | Stroke | Text |
 |------|-------|------|--------|------|
 | group | rounded rectangle, 8 px radius | panel | line, 1 | zone-label style, top-left |
-| data store | can, 20 px top ellipse | panel | line, 1.2 (secret: deny, 1.6) | box title and subtitle, centred |
+| data store | can, 20 px top ellipse | panel (secret: secret-fill) | line, 1.2 (secret: secret, 1.6) | box title and subtitle, centred |
 | chip | rounded rectangle, 4 px radius, 30 px high | panel | line, 1 | 11 px Mono muted, centred |
 | chip, deny | same as chip | panel | deny, 1 | 11 px Mono in deny |
 | person | pill | panel | line, 1.2 | box title and subtitle, centred |
@@ -124,10 +132,14 @@ grid; inner waypoints may not.
 
 | Edge | Colour | Width | Meaning |
 |------|--------|-------|---------|
-| default | fg | 1.5 | neutral flow |
+| path | path | 1.6 | the main request path |
+| side | side | 1.5 | a secondary flow |
 | deny | deny | 1.6 | a path that is refused |
 | ok | ok | 1.6 | trusted, allowed path |
 | gate | gate | 1.6 | passes a control; the output is masked |
+
+An arrow is coloured by its place in the path, not by the role of the boxes it joins: an arrow into a gate or a secret
+box is still `path` or `side`.
 
 | Modifier | PPTX | Meaning |
 |----------|------|---------|
@@ -141,9 +153,12 @@ muted. Free notes are 11.5 px Sans in a meaning colour (gate inside a fence) or 
 
 | Colour | Use it for |
 |--------|------------|
-| deny | refused or failing paths (rejections, dead letters, errors) and components that hold secrets |
-| gate | components whose job in the diagram is to check or transform what passes (auth, policy, schema validation, redaction, rate limiting), and the edges leaving them |
+| deny | refused or failing paths and losses only (rejections, dead letters, errors), and the boxes that refuse |
+| secret | components and stores that hold a secret (a password, a key) |
+| gate | components whose job in the diagram is to check or transform what passes (auth, policy, schema validation, redaction, rate limiting), and the edges that carry their checked or masked output |
 | ok | trusted or explicitly allowed paths, when the diagram contrasts them with others |
+| path | the main request path: the arrows the reader follows first |
+| side | every other arrow: lookups, replication, background flows |
 
 Everything else stays neutral. A name is not a kind: an API gateway is a gate box only when the diagram is about what
 it checks.
