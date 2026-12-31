@@ -1,11 +1,11 @@
 ---
 id: TASK-94
 title: 'arch-drawio layout checker: labels clear of frames and arrows'
-status: In Progress
+status: Done
 assignee:
   - '@wsl'
 created_date: '2026-12-31T14:19:00Z'
-updated_date: '2026-12-31T16:34:00Z'
+updated_date: '2026-12-31T16:36:00Z'
 labels: []
 dependencies:
   - TASK-93
@@ -83,4 +83,8 @@ Follow-up (from review): shapes drawn round or diamond only through perimeter=el
 Follow-up (from review, pre-existing): with absoluteArcSize=1 and no arcSize draw.io uses LINE_ARCSIZE=20, _corner_radius uses ARC_PERCENT=15 (under 1px).
 
 Commit: `4ab07ba` - task-94: test the vertical label position shift
+
+Review: APPROVED 0c8fb7eb204aa8e9bb7db3e7866cd8222dc3751d
+
+Done: check_layout.py rule label-overlap reports the outline of a shape (ellipse, rhombus, rounded or rotated rectangle drawn as such, other shapes as their rectangle) or another arrow running through a label: an edge's value, an edgeLabel cell (left/top by default, as draw.io's stylesheet has it) or a free text cell (moved by labelPosition/verticalLabelPosition). Edge labels are placed as mxGraphView.getPoint does; checkIgnore=1 skips a label and an obstacle; edges at a text cell and invisible edges are not obstacles. Docs (docstring, SKILL.md Validation table and note, style-studio.md Layout check, README) updated; architect 1.6.0. Implemented interactively on WSL; three review rounds.
 <!-- SECTION:NOTES:END -->
