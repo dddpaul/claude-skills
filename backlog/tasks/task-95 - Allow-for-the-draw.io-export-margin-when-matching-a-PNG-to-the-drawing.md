@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T17:58:00Z'
+updated_date: '2026-12-31T18:22:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -49,4 +49,12 @@ Plan: in _png_area, grow the drawing candidate by the export margin before the r
 Checks: 7 new tests (test_png_with_the_export_margin x4 on the measured draw.io sizes, test_png_beyond_the_export_margin x2, test_text_padding_through_the_export_margin); 5 of them fail on the old code. Real draw.io exports (WSL CLI) of a 460x60 strokeWidth=1 box and a 300x200 strokeWidth=4 box at -s 1 and -s 2 all exit 0 (the 1x thin one exited 2 before). text-padding findings on three real 1x exports of a large three-page diagram are identical before and after. Examples exit 0. ruff check and format clean; architect tests 206 passed; full suite (env -u ZPC_ZMX_EXTRA, known deselect) 944 passed. SKILL.md Render 'Cropping' bullet mentions the margin; architect 1.6.0 -> 1.6.1.
 
 Commit: `132b87a` - task-95: allow for draw.io's export margin when matching a PNG to the drawing
+
+Review 1: CHANGES REQUESTED at d1602d3b8d828b84ef883d02e815a47875eeddfb (B1 blocking, M1-M3 minor). Fixes:
+B1 — a drawing whose bounds are the page up to the margin no longer competes with the page box: the page candidate is added only when some side of the drawing lies more than the margin away from the page's (_sides_apart). The equality short-cut it replaces could not hold once the drawing grows. New test test_png_of_a_drawing_that_fills_its_page (804x404 and 1605x805 of an 800x400 page-filling drawing) fails on d1602d3 with 'cannot tell ... export it at 2x' and passes now; the reviewer's real exports full-2 and full10-2 exit 0 (were 2).
+M1 — the margin cap counts only stroked cells and edges on the drawing's bounds (_edge_stroke); an inner strokeWidth=10 box no longer widens it (new case in test_png_beyond_the_export_margin).
+M2 — the slack is in pixels and converted at the scale the PNG implies (EXPORT_SLACK = 3 px, cap = edge stroke/2 + 3 * drawing width / PNG width): the 0.5x export 234x34 of the 460x60 box now matches with its true margin of 4 (new case). A square PNG still gets no margin (documented in _export_margin).
+M3 — hit counts renamed drawing_hits/page_hits.
+Checks: architect 210 passed; full suite (env -u ZPC_ZMX_EXTRA, known deselect) 948 passed; ruff check/format clean, no line over 88; examples exit 0; text-padding findings on three real 1x exports of a large diagram identical to master; WSL CLI exports thin/fat at 1x and 2x exit 0. Real exports in the reviewer's set compared master/d1602d3/new: no case got worse than d1602d3; same-1 and same-0.5 (a 600x300 drawing on an 800x400 page at 1x/0.5x) stay 'cannot tell, export it at 2x' as in d1602d3 (master gave false 1.0px findings there).
+Follow-up: SKILL.md's Render example exports at 1x (no -s), but at 1x text-padding reads the antialiased frame as text (false '1.0px from the left' findings on plain boxes in 1x exports, also on master) and the checker's own error asks for 2x; the example should export with -s 2 for the checker.
 <!-- SECTION:NOTES:END -->
