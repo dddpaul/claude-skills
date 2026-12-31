@@ -65,6 +65,7 @@ MIN_TOP = 8
 ROUNDING = 0.5  # px of text overflow too small to see
 SNAP = 1  # px under which two coordinates count as one line
 ASPECT_TOLERANCE = 0.03
+EXPORT_SLACK = 2  # px at 1x a PNG export adds around the drawing beyond half a stroke
 FRAME_SLACK = 1.5  # px a frame may be off its place in a PNG
 FRAME_COLOUR_SLACK = 60  # summed over red, green and blue
 
@@ -1115,16 +1116,33 @@ def _frame_hits(page: Page, image: Image.Image, area: Box) -> int:
     return hits
 
 
+def _export_margin(page: Page, drawing: Box, shape: float) -> float:
+    """Return the margin draw.io left around the drawing in a PNG of this shape.
+
+    An export of the drawing alone is a few pixels larger than its bounds: half
+    the widest stroke and antialiasing. The margin is the one that gives the
+    grown drawing the PNG's proportions, kept between none and what draw.io adds.
+    """
+    if abs(shape - 1) < 1e-9:
+        return 0.0
+    widest = max((c.number("strokeWidth", 1) for c in page.cells.values()), default=1)
+    margin = (shape * drawing.h - drawing.w) / (2 * (1 - shape))
+    return min(max(margin, 0.0), widest / 2 + EXPORT_SLACK)
+
+
 def _png_area(page: Page, image: Image.Image) -> Box:
     """Return the part of the page a PNG shows.
 
-    draw.io exports either the whole page or, by default, the drawing alone.
-    The proportions of the PNG tell which; when both fit, the frames do.
+    draw.io exports either the whole page or, by default, the drawing alone
+    with a margin of a few pixels. The proportions of the PNG tell which; when
+    both fit, the frames do.
     """
-    areas = [_drawing(page)]
+    shape = image.width / image.height
+    drawing = _drawing(page)
+    g = _export_margin(page, drawing, shape)
+    areas = [Box(drawing.x0 - g, drawing.y0 - g, drawing.x1 + g, drawing.y1 + g)]
     if page.size:
         areas.append(Box(0, 0, *page.size))
-    shape = image.width / image.height
     fitting = [
         area
         for area in areas

@@ -538,7 +538,7 @@ uv run scripts/check_layout.py diagram.drawio --png diagram-2.png --page 2
 ```
 
 - **Page numbers** count from 1. Pass the same number to `-p` and to `--page`. draw.io does not refuse a page past the last one: it exits 0 and writes the last page, so a wrong number gives the wrong picture without an error. The checker refuses it with exit 2, and a PNG of another page gives a page of false `text-padding` findings.
-- **Cropping.** The PNG is cropped to the drawing, not to the page.
+- **Cropping.** The PNG is cropped to the drawing, not to the page, with a margin of a few pixels for the outer strokes; the checker allows for it.
 - **No display.** On Linux without a display, draw.io runs under xvfb, as a wrapper script on `PATH`: `exec xvfb-run -a /opt/drawio/drawio --no-sandbox "$@"` (the path of the draw.io binary varies by install).
 - **macOS.** The CLI is the app's own binary, `/Applications/draw.io.app/Contents/MacOS/draw.io`, usually not on `PATH`; `timeout` is not part of macOS, Homebrew's coreutils installs it as `gtimeout`. Look for both before concluding there is no draw.io CLI.
 - **Fonts.** draw.io draws with the fonts installed on the machine, and without them it substitutes another face: IBM Plex Mono drawn as Noto Sans has other widths than `text-wrap` measured. Install the fonts this skill ships in `assets/fonts/`:

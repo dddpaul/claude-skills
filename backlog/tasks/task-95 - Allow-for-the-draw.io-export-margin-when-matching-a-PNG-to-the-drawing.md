@@ -1,11 +1,11 @@
 ---
 id: TASK-95
 title: Allow for the draw.io export margin when matching a PNG to the drawing
-status: To Do
+status: In Progress
 assignee:
   - '@wsl'
 created_date: '2026-12-31T17:08:00Z'
-updated_date: '2026-12-31T17:52:00Z'
+updated_date: '2026-12-31T17:58:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -33,10 +33,18 @@ This repo is public: generic rules only, no project or company names.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A test matches PNGs of 464x64 and 925x125 px to the drawing of a 460x60 rectangle with strokeWidth=1
-- [ ] #2 A test matches PNGs of 306x206 and 610x410 px to the drawing of a 300x200 rectangle with strokeWidth=4
-- [ ] #3 A PNG whose proportions fit neither the page nor the drawing still fails with the fits-neither error
-- [ ] #4 The existing check_layout tests pass unchanged, including the page or drawing choice and the export-at-2x error
-- [ ] #5 The architect plugin version in plugins/architect/.claude-plugin/plugin.json gets a patch bump
-- [ ] #6 uv run ruff check . and uv run pytest pass
+- [x] #1 A test matches PNGs of 464x64 and 925x125 px to the drawing of a 460x60 rectangle with strokeWidth=1
+- [x] #2 A test matches PNGs of 306x206 and 610x410 px to the drawing of a 300x200 rectangle with strokeWidth=4
+- [x] #3 A PNG whose proportions fit neither the page nor the drawing still fails with the fits-neither error
+- [x] #4 The existing check_layout tests pass unchanged, including the page or drawing choice and the export-at-2x error
+- [x] #5 The architect plugin version in plugins/architect/.claude-plugin/plugin.json gets a patch bump
+- [x] #6 uv run ruff check . and uv run pytest pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan: in _png_area, grow the drawing candidate by the export margin before the ratio check: solve (w+2g)/(h+2g) = PNG ratio for g, clamp it to [0, widest strokeWidth/2 + EXPORT_SLACK (2)], then compare ratios as before. The grown box is also the area the PNG maps to, so text-padding and _frame_hits place pixels without the margin's offset. Measured fits: 460x60 s1 -> g=2, s2 -> 1.25 (2.5px); 300x200 strokeWidth=4 s1 -> 3, s2 -> 2.5. Tests: _png_area on the four measured sizes, a margin beyond the cap still fails, text-padding through a 1x PNG with a 2px margin reports the right gap. Docstring of _png_area; architect patch bump.
+
+Checks: 7 new tests (test_png_with_the_export_margin x4 on the measured draw.io sizes, test_png_beyond_the_export_margin x2, test_text_padding_through_the_export_margin); 5 of them fail on the old code. Real draw.io exports (WSL CLI) of a 460x60 strokeWidth=1 box and a 300x200 strokeWidth=4 box at -s 1 and -s 2 all exit 0 (the 1x thin one exited 2 before). text-padding findings on three real 1x exports of a large three-page diagram are identical before and after. Examples exit 0. ruff check and format clean; architect tests 206 passed; full suite (env -u ZPC_ZMX_EXTRA, known deselect) 944 passed. SKILL.md Render 'Cropping' bullet mentions the margin; architect 1.6.0 -> 1.6.1.
+<!-- SECTION:NOTES:END -->
