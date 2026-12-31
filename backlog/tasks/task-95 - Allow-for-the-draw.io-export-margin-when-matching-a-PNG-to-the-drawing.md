@@ -57,4 +57,6 @@ M2 — the slack is in pixels and converted at the scale the PNG implies (EXPORT
 M3 — hit counts renamed drawing_hits/page_hits.
 Checks: architect 210 passed; full suite (env -u ZPC_ZMX_EXTRA, known deselect) 948 passed; ruff check/format clean, no line over 88; examples exit 0; text-padding findings on three real 1x exports of a large diagram identical to master; WSL CLI exports thin/fat at 1x and 2x exit 0. Real exports in the reviewer's set compared master/d1602d3/new: no case got worse than d1602d3; same-1 and same-0.5 (a 600x300 drawing on an 800x400 page at 1x/0.5x) stay 'cannot tell, export it at 2x' as in d1602d3 (master gave false 1.0px findings there).
 Follow-up: SKILL.md's Render example exports at 1x (no -s), but at 1x text-padding reads the antialiased frame as text (false '1.0px from the left' findings on plain boxes in 1x exports, also on master) and the checker's own error asks for 2x; the example should export with -s 2 for the checker.
+
+Commit: `c21639d` - task-95: count only edge strokes, scale the slack and treat a page-filling drawing as the drawing
 <!-- SECTION:NOTES:END -->
