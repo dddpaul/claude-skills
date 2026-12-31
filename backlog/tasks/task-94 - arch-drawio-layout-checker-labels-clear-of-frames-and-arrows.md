@@ -81,4 +81,6 @@ Commit: `31529d9` - task-94: check labels against drawn outlines, edgeLabel defa
 Review 2: APPROVED 9bc0883ddf2a1ecb8449cfdb7226a73ee9474fbf (0 blocking, 1 minor: the verticalLabelPosition=top case of test_free_text_label_position was silent with or without the shift). Fixed after the review: the test now has a note just under the zone's top side that fires only with verticalLabelPosition=top; architect tests 199 passed. Re-review follows.
 Follow-up (from review): shapes drawn round or diamond only through perimeter=ellipsePerimeter or rhombusPerimeter (draw.io's BPMN palette events and gateways, mxgraph.flowchart.decision) still count as rectangles in label-overlap; reading the perimeter key in _outline would cover them.
 Follow-up (from review, pre-existing): with absoluteArcSize=1 and no arcSize draw.io uses LINE_ARCSIZE=20, _corner_radius uses ARC_PERCENT=15 (under 1px).
+
+Commit: `4ab07ba` - task-94: test the vertical label position shift
 <!-- SECTION:NOTES:END -->
