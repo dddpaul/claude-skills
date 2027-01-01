@@ -2,8 +2,10 @@
 id: TASK-99
 title: Retest zmx-peer-chat against codex-cli 0.180.0 and bump its tested version
 status: To Do
-assignee: []
+assignee:
+  - '@mac'
 created_date: '2027-01-01T09:40:28Z'
+updated_date: '2027-01-01T09:43:55Z'
 labels:
   - zmx-peer-chat
 dependencies: []
