@@ -11,7 +11,7 @@ import re
 PROTO = "1"
 
 # The codex-cli version the daemon client was tested with (design/zmx-peer-chat.md).
-TESTED_CODEX_CLI = "0.179.0"
+TESTED_CODEX_CLI = "0.180.0"
 # The opencode version the opencode plugin halves were tested with; nothing
 # enforces it at run time (design/zmx-peer-chat-opencode.md).
 TESTED_OPENCODE = "2.5.1"
