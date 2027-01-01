@@ -1,11 +1,11 @@
 ---
 id: TASK-99
 title: Retest zmx-peer-chat against codex-cli 0.180.0 and bump its tested version
-status: In Progress
+status: Done
 assignee:
   - '@mac'
 created_date: '2027-01-01T09:40:28Z'
-updated_date: '2027-01-01T09:52:18Z'
+updated_date: '2027-01-01T10:05:49Z'
 labels:
   - zmx-peer-chat
 dependencies: []
@@ -18,18 +18,18 @@ ordinal: 99000
 <!-- SECTION:DESCRIPTION:BEGIN -->
 ## Why
 
-mycloud pins codex-cli 0.180.0 on the agentbox (mycloud TASK-192, following the Mac's Homebrew cask, which is already at 0.180.0). After installing Codex, mycloud's agentbox role runs `zmx-peer-chat daemon check`. That check exits 1 while `TESTED_CODEX_CLI` is 0.179.0 and a Codex daemon is up, and three Codex daemon processes run on the box now, so the bump cannot land. Paul leaves on 2027-01-02 or 01-03 for a week with only a phone and an iPad, and wants the box on 0.180.0 with a Claude-Codex peer chat known to work before then: urgent, today. Same work as TASK-85 (the 0.179.0 retest) and TASK-61/TASK-79 before it.
+The provisioning repo pins codex-cli 0.180.0 on the box, following the Mac's Homebrew cask, which is already at 0.180.0. After installing Codex, its box role runs `zmx-peer-chat daemon check`. That check exits 1 while `TESTED_CODEX_CLI` is 0.179.0 and a Codex daemon is up, so the bump cannot land until this plugin is tested with 0.180.0. The user wants the box on 0.180.0 with a Claude-Codex peer chat known to work soon: urgent. Same work as TASK-85 (the 0.179.0 retest) and TASK-61/TASK-79 before it.
 
 ## Scope
 
 In scope:
-- Retest the daemon client against codex-cli 0.180.0 on the box, the way TASK-85 did for 0.179.0 (a scratch codex prefix first on PATH, throwaway `zpc-retest-codex*` Codex sessions with Paul's OK), and record it in the design doc.
+- Retest the daemon client against codex-cli 0.180.0 on the box, the way TASK-85 did for 0.179.0 (a scratch codex prefix first on PATH, throwaway `zpc-retest-codex*` Codex sessions with the user's OK), and record it in the design doc.
 - Compare `latest_params` with `latest_session_lookup_params` at `rust-v0.180.0` and follow it if it changed.
 - Set `TESTED_CODEX_CLI = "0.180.0"`, update the test pin, bump the plugin a patch and release.
 
 Out of scope:
-- mycloud's codex pin and its box run (mycloud TASK-192).
-- The global codex install on the box and Paul's own Codex sessions: not touched.
+- The provisioning repo's codex pin and its box run.
+- The global codex install on the box and the user's own Codex sessions: not touched.
 - Any other plugin.
 
 ## Files
@@ -42,12 +42,11 @@ Out of scope:
 
 ## How to run it
 
-Interactively on the Mac over ssh to the box, as TASK-85 did: Ralph's devcontainer cannot reach the box. Test Codex sessions on the box need Paul's OK before they start.
+Interactively on the Mac over ssh to the box, as TASK-85 did: Ralph's devcontainer cannot reach the box. Test Codex sessions on the box need the user's OK before they start.
 
 ## Source
 
-Source: /Users/paul/Private/Projects/mycloud@d478b10abdf4-dirty
-Source design doc (read-only context, do NOT modify): /Users/paul/Private/Projects/mycloud/design/away-week-brainstorm.md
+Source: <provisioning repo>@d478b10abdf4-dirty
 
 ## Before starting (destination Claude validation checklist)
 
@@ -65,7 +64,7 @@ If anything is unclear or any check fails: STOP and ask the user. Do NOT start w
 - [x] #1 grep -n 'TESTED_CODEX_CLI = "0.180.0"' plugins/zmx-peer-chat/skills/zmx-peer-chat/scripts/zpc/common.py matches
 - [x] #2 zmx-peer-chat daemon check on the box with codex-cli 0.180.0 first on PATH exits 0 and prints 'codex-cli 0.180.0 (tested with codex-cli 0.180.0); daemon ok, ...', recorded in the task notes
 - [x] #3 The retest's probe commands and outputs (thread/loaded/list, thread/read, thread/name/set with the footer showing zpc-<inc>, codex queue to an idle and a busy test TUI, codex resume <id>, the codex plugin listing) are recorded in design/zmx-peer-chat.md
-- [x] #4 Every live probe used test Codex sessions started with Paul's OK, recorded with their names and zmx ls before and after, and the scratch codex prefix is removed afterwards
+- [x] #4 Every live probe used test Codex sessions started with the user's OK, recorded with their names and zmx ls before and after, and the scratch codex prefix is removed afterwards
 - [x] #5 latest_params matches latest_session_lookup_params at rust-v0.180.0 (or follows it), pinned by test_latest_params_are_the_tuis_resume_last_query, recorded in design/zmx-peer-chat.md
 - [x] #6 The version in plugins/zmx-peer-chat/.claude-plugin/plugin.json and .codex-plugin/plugin.json is one patch above the version current at merge
 - [x] #7 uv run pytest plugins/zmx-peer-chat and uv run ruff check . pass
@@ -79,4 +78,10 @@ Plan: interactive on the host over ssh <box> (Ralph's devcontainer cannot reach 
 Retest on the box 2027-01-01, 12:45-12:51 (recorded in design/zmx-peer-chat.md, "Retest with codex-cli 0.180.0"). AC #2, with codex-cli 0.180.0 from the scratch prefix ~/zpc-retest/codex first on PATH and the branch copy as Z: `Z daemon check` -> `codex-cli 0.180.0 (tested with codex-cli 0.180.0); daemon ok, 1 loaded thread(s); protocol 1`, exit 0. The installed 0.179.0 CLI against the new pin: `codex-cli 0.179.0 (tested with codex-cli 0.180.0); daemon ok, 1 loaded thread(s); protocol 1`, exit 1; the installed plugin 0.3.0 with that CLI: exit 0. The box daemon was already 0.180.0 (releases 0.179.0 and 0.180.0; two 0.180.0 processes, no codex-code-mode-host). Probes: fresh start labelled 13.22 s after the register call, because the new binary's first start created its rollout file 12 s in (the label followed within a second); footer zpc-<inc> second from the bottom as with 0.179.0; codex queue to an idle TUI (PONG-IDLE) and a busy one (R2b sent while the footer showed Working, ran after the 26 s R2a turn); resume --last and resume <id> of a loaded thread bound in 3.15 s and 2.66 s; resume --last of the unloaded thread (unloaded within about a minute) bound in 2.65 s; codex plugin list (binary, no proxy) byte-identical to 0.179.0, same 403 warning; daemon skills lists both plugins. Source rust-v0.179.0 -> rust-v0.180.0: latest_session_lookup_params, resume_source_kinds, session_target_from_app_server_thread and the lookup caller unchanged, thread_list.rs identical, ThreadListParams/ThreadSourceKind/ThreadSortKey/ThreadListCwdFilter unchanged (thread.rs changes only a ThreadStartParams doc comment and two String->Arc<str> fields); latest_params unchanged, docstring and test comment name 0.180.0. Sessions, with the user's OK: zpc-retest-claude (plain shell), zpc-retest-codex, -codex2, -codex3, -codex4; zmx ls of the default folder: 0 user sessions before and after, identical; ~/zpc-retest (scratch prefix included) and the test pair's two mail-root entries removed; the global codex stays 0.179.0. Doc parity beyond the Files list: test_zpc_cli.py rows (0.180.0 True, 0.179.0 False), README.md label time and design/zmx-peer-chat.md pin paragraph and bind-time item. uv run pytest plugins/zmx-peer-chat: 205 passed; uv run ruff check .: clean.
 
 Commit: `e8210df` - task-99: test zmx-peer-chat against codex-cli 0.180.0 and release 0.3.1
+
+Commit: `38f3382` - task-99: name 0.3.1 and the 0.180.0 --last check in the design doc
+
+Review: APPROVED 38f3382fd9a1e52fa2bc98563f05559be4bc3a73
+
+Done: zmx-peer-chat 0.3.1 with TESTED_CODEX_CLI 0.180.0; retest recorded in design/zmx-peer-chat.md. Final checks: uv run pytest plugins/zmx-peer-chat 205 passed, uv run ruff check . clean. On the user's choice, the description was scrubbed after review of the user's name, home path, source project name and away dates (the Source line reads <provisioning repo>@<sha>); earlier commits on origin still hold the original text.
 <!-- SECTION:NOTES:END -->
