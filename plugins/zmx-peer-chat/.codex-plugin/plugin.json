@@ -1,6 +1,6 @@
 {
   "name": "zmx-peer-chat",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Box-local peer chat with the Claude Code and opencode sessions of the same project directory, each in its own zmx session on the same Linux box: send to them through their mailboxes, receive their messages as queued turns.",
   "author": {
     "name": "Pavel Derendyaev",
